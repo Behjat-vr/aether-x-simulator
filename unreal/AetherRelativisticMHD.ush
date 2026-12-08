@@ -1,0 +1,234 @@
+// Copyright KillingMachine / AETHER-X Physics Lab.
+// Unreal Engine 5 HLSL Shader Library: Relativistic Binary Kerr Raymarching & 2D MHD Plasma Kernel.
+// Usage in UE5 Material Custom Node:
+//   Include File Path: "/Project/AetherRelativisticMHD.ush" (or paste AetherBinaryKerrRaymarch body directly)
+
+#pragma once
+
+// Exact Bardeen-Press-Teukolsky (1972) Kerr ISCO radius in units of M
+float AetherComputeKerrISCO(float Spin)
+{
+	float AbsA = min(0.999, abs(Spin));
+	float OneMinusA2 = max(1e-6, 1.0 - AbsA * AbsA);
+	float Z1 = 1.0 + pow(OneMinusA2, 1.0 / 3.0) * (pow(1.0 + AbsA, 1.0 / 3.0) + pow(1.0 - AbsA, 1.0 / 3.0));
+	float Z2 = sqrt(3.0 * AbsA * AbsA + Z1 * Z1);
+	float Sign = (Spin >= 0.0) ? -1.0 : 1.0;
+	return 3.0 + Z2 + Sign * sqrt(max(0.0, (3.0 - Z1) * (3.0 + Z1 + 2.0 * Z2)));
+}
+
+float3 AetherBlackbodyPlanck(float TempNorm, float DopplerG)
+{
+	float T = clamp(TempNorm * DopplerG, 0.05, 2.6);
+	float3 Cold = float3(0.85, 0.14, 0.02);
+	float3 Warm = float3(1.00, 0.58, 0.16);
+	float3 Hot  = float3(0.98, 0.94, 0.90);
+	float3 Blue = float3(0.56, 0.78, 1.00);
+	float3 Col = lerp(Cold, Warm, smoothstep(0.08, 0.55, T));
+	Col = lerp(Col, Hot, smoothstep(0.55, 1.15, T));
+	Col = lerp(Col, Blue, smoothstep(1.15, 2.15, T));
+	return Col;
+}
+
+// Evaluate Novikov-Thorne Doppler-beamed accretion disk around a single or binary Kerr horizon
+float4 AetherSampleAccretionDisk(
+	float3 RelPos,
+	float3 RayVel,
+	float MassScale,
+	float Spin,
+	float RPlusBase,
+	float RIscoLocal,
+	float ROutLocal,
+	float3 BHOrbitalVel,
+	float TimeSec)
+{
+	float R = length(RelPos.xz);
+	if (R < RIscoLocal * 0.95 || R > ROutLocal)
+	{
+		return float4(0.0, 0.0, 0.0, 0.0);
+	}
+
+	float RadialMask = smoothstep(RIscoLocal * 0.95, RIscoLocal * 1.22, R) *
+	                   (1.0 - smoothstep(ROutLocal * 0.68, ROutLocal, R));
+	if (RadialMask <= 0.001)
+	{
+		return float4(0.0, 0.0, 0.0, 0.0);
+	}
+
+	float SpinSign = (Spin >= -0.001) ? 1.0 : -1.0;
+	float Omega = SpinSign * 1.65 * sqrt(max(MassScale, 0.1)) / (pow(R / max(MassScale, 0.25), 1.18) + 0.35);
+	float Ang = -TimeSec * Omega;
+	float Cs = cos(Ang), Sn = sin(Ang);
+	float2 RotXZ = float2(Cs * RelPos.x - Sn * RelPos.z, Sn * RelPos.x + Cs * RelPos.z);
+
+	float Spiral = 0.55 + 0.45 * sin((R / max(MassScale, 0.3)) * 3.4 + atan2(RotXZ.y, RotXZ.x) * 2.0);
+	float Density = RadialMask * clamp(0.35 + 0.65 * Spiral, 0.0, 1.25);
+
+	float Ratio = clamp(RIscoLocal / max(R, RIscoLocal * 1.001), 0.0, 0.999);
+	float NTFactor = pow(max(0.001, (1.0 - sqrt(Ratio)) * pow(Ratio, 3.0)), 0.25);
+	float TempNorm = clamp(NTFactor * 2.2 + 0.24, 0.16, 1.5);
+
+	float VOrb = clamp(sqrt(MassScale / max(R - 0.7 * MassScale, 0.35)), 0.0, 0.72);
+	float3 GasDir = SpinSign * normalize(float3(-RelPos.z, 0.0, RelPos.x + 1e-5));
+	float3 GasVel = clamp(GasDir * VOrb + BHOrbitalVel, -0.82, 0.82);
+	float V2 = min(0.72, dot(GasVel, GasVel));
+
+	float3 ToCam = -normalize(RayVel);
+	float Gamma = rsqrt(max(0.12, 1.0 - V2));
+	float GravRed = sqrt(clamp(1.0 - (MassScale * RPlusBase) / (R * 1.05), 0.12, 1.0));
+	float DopplerG = GravRed / (Gamma * (1.0 - dot(GasVel, ToCam)));
+
+	float BeamBoost = pow(clamp(DopplerG, 0.24, 2.35), 3.35);
+	float3 Col = AetherBlackbodyPlanck(TempNorm, pow(clamp(DopplerG, 0.35, 2.1), 0.75)) * BeamBoost * Density * 1.4;
+	return float4(Col, saturate(Density * 0.85));
+}
+
+// Full 3D Binary / Single Kerr Null-Geodesic Raymarcher with Quadrupole Gravitational-Wave Strain
+// BH1PosMass.xyz = BH1 position (in M units, Y-up local frame), BH1PosMass.w = m1
+// BH2PosMass.xyz = BH2 position (in M units, Y-up local frame), BH2PosMass.w = m2 (0 for single Kerr)
+// SpinAndGW = (Spin a/M, GWStrain h_+, GWOrbitalPhase, RingdownGlow)
+float4 AetherBinaryKerrRaymarch(
+	float3 LocalCamPosM,
+	float3 LocalRayDir,
+	float4 BH1PosMass,
+	float4 BH2PosMass,
+	float4 SpinAndGW,
+	float TimeSec)
+{
+	float Spin = clamp(SpinAndGW.x, -0.98, 0.98);
+	float RPlus = 1.0 + sqrt(max(0.0, 1.0 - Spin * Spin));
+	float RIsco = AetherComputeKerrISCO(Spin);
+
+	float3 Pos = LocalCamPosM;
+	float3 Vel = normalize(LocalRayDir);
+	float3 Accum = float3(0.0, 0.0, 0.0);
+	float Trans = 1.0;
+	bool bCaptured = false;
+	float MinSurf = 1e5;
+
+	float M1 = BH1PosMass.w;
+	float M2 = BH2PosMass.w;
+	float RH1 = M1 * RPlus;
+	float RH2 = M2 * RPlus;
+	float3 SpinVec = float3(0.0, Spin, 0.0);
+
+	[loop]
+	for (int Step = 0; Step < 128; ++Step)
+	{
+		float3 P1 = Pos - BH1PosMass.xyz;
+		float R1 = length(P1);
+		float DSurf = R1 - RH1;
+
+		float3 P2 = Pos - BH2PosMass.xyz;
+		float R2 = 1e5;
+		if (M2 > 0.005)
+		{
+			R2 = length(P2);
+			DSurf = min(DSurf, R2 - RH2);
+		}
+		MinSurf = min(MinSurf, DSurf);
+
+		if (R1 <= RH1 * 1.018 || (M2 > 0.005 && R2 <= RH2 * 1.018))
+		{
+			bCaptured = true;
+			break;
+		}
+		float ROrig = length(Pos);
+		if (ROrig > 44.0 && Step > 8)
+		{
+			break;
+		}
+
+		float H = clamp(0.055 * max(DSurf, 0.15), 0.018, 0.48);
+
+		// Primary Kerr Null Geodesic + Lense-Thirring Gravitomagnetic Drag
+		float3 L1 = cross(P1, Vel);
+		float L1Sq = dot(L1, L1);
+		float R1_5 = R1 * R1 * R1 * R1 * R1;
+		float Asym1 = clamp(3.0 * L1Sq - 1.72 * Spin * L1.y * sqrt(L1Sq + 1e-4), 0.55 * L1Sq, 5.4 * L1Sq);
+		float3 Acc = -M1 * (Asym1 / max(R1_5, 1e-4)) * P1;
+
+		float3 RHat1 = P1 / max(R1, 1e-4);
+		float3 BGrav1 = M1 * (3.0 * dot(SpinVec, RHat1) * RHat1 - SpinVec) / max(R1 * R1 * R1 + 0.35, 0.2);
+		Acc += 0.85 * cross(Vel, BGrav1);
+
+		// Secondary Black Hole + Retarded Quadrupole Gravitational-Wave Strain h_+(t - r/c)
+		if (M2 > 0.005)
+		{
+			float3 L2 = cross(P2, Vel);
+			float L2Sq = dot(L2, L2);
+			float R2_5 = R2 * R2 * R2 * R2 * R2;
+			float Asym2 = clamp(3.0 * L2Sq - 1.72 * Spin * L2.y * sqrt(L2Sq + 1e-4), 0.55 * L2Sq, 5.4 * L2Sq);
+			Acc -= M2 * (Asym2 / max(R2_5, 1e-4)) * P2;
+
+			float RetPhase = 2.0 * SpinAndGW.z - ROrig * 1.35;
+			float GWWave = SpinAndGW.y * cos(RetPhase) / (1.0 + 0.04 * ROrig * ROrig);
+			Acc.x += GWWave * Pos.x * 0.22;
+			Acc.z -= GWWave * Pos.z * 0.22;
+		}
+
+		float3 VelMid = normalize(Vel + 0.5 * H * Acc);
+		float3 NextPos = Pos + H * VelMid;
+		float3 NextVel = normalize(Vel + H * Acc);
+
+		// Equatorial disk plane intersection (primary + lensed n=2,3 photon-ring crossings)
+		if (Pos.y * NextPos.y <= 0.0 && abs(Pos.y - NextPos.y) > 1e-6)
+		{
+			float TCross = saturate(Pos.y / (Pos.y - NextPos.y));
+			float3 HitPos = lerp(Pos, NextPos, TCross);
+			float Sep = (M2 > 0.005) ? length(BH1PosMass.xyz - BH2PosMass.xyz) : 0.0;
+			float InnerR = (M2 > 0.005) ? max(RIsco, Sep * 1.35 + 1.4) : RIsco;
+			float4 Disk = AetherSampleAccretionDisk(HitPos, VelMid, 1.0, Spin, RPlus, InnerR, 17.5, float3(0, 0, 0), TimeSec);
+			if (Disk.a > 0.001)
+			{
+				Accum += Trans * Disk.rgb * Disk.a;
+				Trans *= (1.0 - Disk.a);
+				if (Trans < 0.015) break;
+			}
+		}
+
+		Pos = NextPos;
+		Vel = NextVel;
+	}
+
+	if (!bCaptured)
+	{
+		float RingGlow = exp(-pow(max(0.0, MinSurf - 0.5 * RPlus) * 5.0, 2.0)) * (0.18 + 0.55 * SpinAndGW.w);
+		Accum += lerp(float3(1.0, 0.86, 0.68), float3(0.62, 0.86, 1.0), SpinAndGW.w) * RingGlow * Trans;
+	}
+
+	// Opacity = 1 inside black hole shadow or dense plasma so background scene occludes cleanly
+	float Opacity = bCaptured ? 1.0 : saturate(1.0 - Trans);
+	return float4(Accum, Opacity);
+}
+
+// 2D Magnetohydrodynamics (MHD) Vector Potential Induction & Lorentz Force Kernel for RenderTarget Ping-Pong
+// AzField stores (A_z, J_z, B_x, B_y); returns updated (A_z_new, J_z, LorentzForceX, LorentzForceY)
+float4 AetherMHDInductionAndLorentz(
+	Texture2D AzTex,
+	SamplerState LinearClamp,
+	float2 UV,
+	float2 TexelSize,
+	float2 FluidVel,
+	float Dt,
+	float MagneticEta)
+{
+	float2 BackUV = clamp(UV - Dt * FluidVel * TexelSize * 120.0, TexelSize * 0.5, 1.0 - TexelSize * 0.5);
+	float AAdv = AzTex.SampleLevel(LinearClamp, BackUV, 0).r;
+
+	float AC = AzTex.SampleLevel(LinearClamp, UV, 0).r;
+	float AL = AzTex.SampleLevel(LinearClamp, UV - float2(TexelSize.x, 0.0), 0).r;
+	float AR = AzTex.SampleLevel(LinearClamp, UV + float2(TexelSize.x, 0.0), 0).r;
+	float AB = AzTex.SampleLevel(LinearClamp, UV - float2(0.0, TexelSize.y), 0).r;
+	float AT = AzTex.SampleLevel(LinearClamp, UV + float2(0.0, TexelSize.y), 0).r;
+
+	float LapA = AL + AR + AB + AT - 4.0 * AC;
+	float ANew = AAdv + MagneticEta * LapA;
+
+	// Divergence-free B = (dA/dy, -dA/dx), J_z = -Lap(A_z), Lorentz force f = J x B = (-J_z * B_y, J_z * B_x)
+	float Bx = 0.5 * (AT - AB) * 60.0;
+	float By = -0.5 * (AR - AL) * 60.0;
+	float Jz = -LapA * 180.0;
+	float2 LorentzForce = clamp(float2(-Jz * By, Jz * Bx) * 1.45, -28.0, 28.0);
+
+	return float4(ANew, Jz, LorentzForce.x, LorentzForce.y);
+}
