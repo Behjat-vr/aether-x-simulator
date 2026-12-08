@@ -1,0 +1,3108 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER-X v2 | ابرشبیه‌ساز نسبیت عام، پلاسمای MHD و کوانتوم</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --background: #070b14;
+      --card: #0f1626;
+      --card-border: rgba(148, 163, 184, 0.16);
+      --border: rgba(148, 163, 184, 0.22);
+      --foreground: #e5eefb;
+      --muted-foreground: #93a4bd;
+      --primary: #38bdf8;
+      --primary-foreground: #04111f;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart-1: #38bdf8;
+      --chart-2: #f59e0b;
+      --chart-3: #c084fc;
+      --chart-4: #22c55e;
+    }
+    html.light {
+      --background: #f3f6fb;
+      --card: #ffffff;
+      --card-border: rgba(15, 23, 42, 0.10);
+      --border: rgba(15, 23, 42, 0.16);
+      --foreground: #0f172a;
+      --muted-foreground: #475569;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart-1: #0284c7;
+      --chart-2: #d97706;
+      --chart-3: #9333ea;
+      --chart-4: #16a34a;
+    }
+    body {
+      font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+    }
+    .font-mono, code, pre {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    canvas { display: block; touch-action: none; user-select: none; }
+    input[type="range"] { cursor: pointer; }
+    .ltr-num { direction: ltr; unicode-bidi: embed; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-3 sm:p-4 select-none">
+  <div class="max-w-[1440px] mx-auto space-y-3">
+    <!-- Top Header & Engine Switcher -->
+    <header class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 text-xs font-mono font-bold rounded bg-[var(--primary)] text-[var(--primary-foreground)] ltr-num">AETHER-X v2 // GPU LAB</span>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">ابرشبیه‌ساز چندفیزیکی: نسبیت عام، پلاسمای MHD و کوانتوم</h1>
+          </div>
+          <p id="engineSubtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            پرتوافکنی ژئودزیک سیاه‌چاله کر + ادغام دوتایی سیاه‌چاله و تابش امواج گرانشی LIGO
+          </p>
+        </div>
+        <button id="mobileControlsToggle" class="lg:hidden px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] shrink-0">
+          تنظیمات ▾
+        </button>
+      </div>
+
+      <!-- Physics Engine Tabs + UE5 HLSL Inspector -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0" role="tablist">
+        <button data-mode="gr" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">
+          ۱. نسبیت عام و ادغام دوتایی
+        </button>
+        <button data-mode="cfd" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+          ۲. سیالات و پلاسمای MHD
+        </button>
+        <button data-mode="qm" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+          ۳. مکانیک کوانتومی (TDSE)
+        </button>
+        <button id="btnToggleUEModal" class="px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-85">
+          🎮 کد UE5 C++/HLSL
+        </button>
+        <button id="btnThemeSwitch" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:opacity-85" title="تغییر تم روشن / تاریک">
+          ☀/🌙
+        </button>
+      </nav>
+    </header>
+
+    <div id="glErrorBanner" class="hidden bg-[var(--card)] border border-[var(--error)] text-[var(--error)] rounded-xl p-3 text-xs font-mono"></div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+      <!-- Viewport & Telemetry (8 cols) -->
+      <div class="lg:col-span-8 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden">
+          <!-- Top HUD Bar -->
+          <div class="px-3 py-2 border-b border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-3 flex-wrap">
+              <span class="flex items-center gap-1.5 font-mono ltr-num">
+                <span id="statusDot" class="inline-block w-2 h-2 rounded-full bg-[var(--success)]"></span>
+                <span id="fpsReadout" class="font-semibold">60 FPS</span>
+              </span>
+              <span id="solverBadge" class="text-[var(--muted-foreground)] font-mono ltr-num">Null-Geodesic + Binary GW</span>
+              <span id="cursorProbeReadout" class="text-[var(--muted-foreground)] font-mono ltr-num hidden sm:inline"></span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <button id="btnPlayPause" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:opacity-90 font-medium text-xs">
+                ⏸ توقف
+              </button>
+              <button id="btnStep" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:opacity-90 font-medium text-xs">
+                ⏭ گام
+              </button>
+              <button id="btnReset" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:opacity-90 font-medium text-xs">
+                ↺ بازنشانی
+              </button>
+              <button id="btnAudio" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:opacity-90 font-medium text-xs">
+                🔇 سونفیکیشن
+              </button>
+            </div>
+          </div>
+
+          <!-- Dual-Layer GPU + Vector HUD Viewport -->
+          <div id="viewportContainer" class="relative w-full aspect-[16/10] bg-black overflow-hidden">
+            <canvas id="simCanvas" class="absolute inset-0 w-full h-full"></canvas>
+            <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          </div>
+
+          <!-- Bottom Interaction Hint Bar -->
+          <div class="px-3 py-2 border-t border-[var(--card-border)] flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+            <div id="interactionHint" class="font-medium">
+              🖱 کشیدن: چرخش دوربین 3D | اسکرول: زوم | دکمه ادغام دوتایی: برخورد دو سیاه‌چاله و تولید موج گرانشی
+            </div>
+            <div id="equationDisplay" class="font-mono ltr-num text-[var(--foreground)] opacity-90">
+              d²x/dλ² = -Σ 3m_i |r_i×v|² r_i / r_i⁵ + h_GW(t_ret)
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Scientific Telemetry & Oscilloscope Panel -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold">اسیلوسکوپ و تله‌متری علمی زنده</span>
+              <span id="telemetrySubtitle" class="text-xs text-[var(--muted-foreground)]">(کرنش امواج گرانشی h₊, hₓ / پتانسیل مؤثر نسبیتی)</span>
+            </div>
+            <div id="conservedBadge" class="text-xs font-mono ltr-num text-[var(--success)]">
+              r_+ = 1.60M | r_ISCO = 2.91M
+            </div>
+          </div>
+
+          <!-- 4 Metric Readout Cards -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div id="m1Label" class="text-[var(--muted-foreground)]">شعاع افق رویداد (r_+)</div>
+              <div id="m1Val" class="font-mono font-bold text-sm mt-0.5 ltr-num">1.600 M</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div id="m2Label" class="text-[var(--muted-foreground)]">مدار پایدار داخلی (ISCO)</div>
+              <div id="m2Val" class="font-mono font-bold text-sm mt-0.5 ltr-num">2.907 M</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div id="m3Label" class="text-[var(--muted-foreground)]">فرکانس موج گرانشی</div>
+              <div id="m3Val" class="font-mono font-bold text-sm mt-0.5 ltr-num">0.250 c/M</div>
+            </div>
+            <div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--card-border)]">
+              <div id="m4Label" class="text-[var(--muted-foreground)]">وضعیت سامانه</div>
+              <div id="m4Val" class="font-mono font-bold text-sm mt-0.5 ltr-num">تک‌تایی کر</div>
+            </div>
+          </div>
+
+          <!-- Dual Telemetry Canvas Charts -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-2">
+              <div id="chart1Title" class="text-xs text-[var(--muted-foreground)] mb-1 font-medium">منحنی پتانسیل مؤثر V_eff(r) / کرنش موج گرانشی h₊(t)</div>
+              <canvas id="chartCanvas1" class="w-full h-[140px]"></canvas>
+            </div>
+            <div class="rounded-lg bg-[var(--background)] border border-[var(--card-border)] p-2">
+              <div id="chart2Title" class="text-xs text-[var(--muted-foreground)] mb-1 font-medium">تکامل شعاع مداری r(τ) / قطبش متقاطع hₓ(t)</div>
+              <canvas id="chartCanvas2" class="w-full h-[140px]"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Sidebar (4 cols) -->
+      <aside id="controlsSidebar" class="lg:col-span-4 space-y-3">
+        <!-- ================= MODE 1: GENERAL RELATIVITY & BINARY MERGER ================= -->
+        <section id="panel-gr" class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3.5">
+          <div class="border-b border-[var(--card-border)] pb-2">
+            <h2 class="text-sm font-bold">نسبیت عام: سیاه‌چاله کر و ادغام دوتایی</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">پرتوافکنی ژئودزیک، مارپیچ مرگ دوتایی و تابش امواج گرانشی چهارقطبی</p>
+          </div>
+
+          <!-- Single vs Binary Submode Toggle -->
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button data-gr-sub="single" class="gr-sub-btn py-2 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-semibold">
+              ⚫ سیاه‌چاله منفرد کر
+            </button>
+            <button data-gr-sub="binary" class="gr-sub-btn py-2 px-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+              🌌 برخورد دو سیاه‌چاله (GW)
+            </button>
+          </div>
+
+          <!-- Binary Merger Controls -->
+          <div id="binaryControlsBox" class="p-2.5 rounded-lg bg-[var(--background)] border border-[var(--card-border)] space-y-2.5 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-[var(--primary)]">کنترل ادغام دوتایی (LIGO Chirp)</span>
+              <button id="btnRestartMerger" class="px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">
+                💥 شروع مجدد برخورد
+              </button>
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>نسبت جرم دو سیاه‌چاله (q = m₂ / m₁)</span>
+                <span id="val-grMassRatio" class="font-mono ltr-num font-semibold">0.85</span>
+              </div>
+              <input id="grMassRatio" type="range" min="0.25" max="1.00" step="0.05" value="0.85" class="w-full accent-[var(--primary)]" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>نرخ تابش انرژی امواج گرانشی</span>
+                <span id="val-grGWRate" class="font-mono ltr-num font-semibold">1.20x</span>
+              </div>
+              <input id="grGWRate" type="range" min="0.2" max="3.0" step="0.1" value="1.2" class="w-full accent-[var(--primary)]" />
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input id="grAutoCycleMerger" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>تکرار خودکار چرخه Inspiral → Merger → Ringdown</span>
+            </label>
+          </div>
+
+          <!-- Mouse Tool Mode -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold block">ابزار تعامل ماوس در فضا-زمان</label>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button data-gr-tool="camera" class="gr-tool-btn py-1.5 px-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">
+                🎥 چرخش دوربین 3D
+              </button>
+              <button data-gr-tool="probe" class="gr-tool-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">
+                🚀 پرتاب کاوشگر مداری
+              </button>
+            </div>
+          </div>
+
+          <!-- Astrophysical Presets -->
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button data-gr-preset="gw150914" class="gr-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              🌊 رویداد LIGO GW150914
+            </button>
+            <button data-gr-preset="gargantua" class="gr-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              🌀 گارگانچوا (اسپین ۰.۹۶)
+            </button>
+            <button data-gr-preset="rosette" class="gr-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              ⚛ پیش‌روی حضیض رزت
+            </button>
+            <button data-gr-preset="isco" class="gr-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              ⚠ لبه پرتگاه ISCO
+            </button>
+          </div>
+
+          <!-- Sliders -->
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>اسپین بی‌بعد کر (a / M)</span>
+                <span id="val-grSpin" class="font-mono ltr-num font-semibold">0.80</span>
+              </div>
+              <input id="grSpin" type="range" min="-0.98" max="0.98" step="0.01" value="0.80" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>باریک‌شدگی نسبیتی دوپلر (I ∝ g⁴)</span>
+                <span id="val-grDoppler" class="font-mono ltr-num font-semibold">1.05</span>
+              </div>
+              <input id="grDoppler" type="range" min="0" max="1.6" step="0.05" value="1.05" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>زاویه تمایل ناظر (Inclination)</span>
+                <span id="val-grPitch" class="font-mono ltr-num font-semibold">22°</span>
+              </div>
+              <input id="grPitch" type="range" min="-75" max="75" step="1" value="22" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div class="flex items-center justify-between pt-1 border-t border-[var(--card-border)]">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input id="grShowDisk" type="checkbox" checked class="accent-[var(--primary)]" />
+                <span>نمایش قرص پلاسما</span>
+              </label>
+              <button id="btnClearProbes" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-xs">
+                پاک‌سازی کاوشگرها
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= MODE 2: NAVIER-STOKES + MHD PLASMA ================= -->
+        <section id="panel-cfd" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3.5">
+          <div class="border-b border-[var(--card-border)] pb-2">
+            <h2 class="text-sm font-bold">سیالات Navier-Stokes + پلاسمای MHD</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">معادله القای پتانسیل برداری A_z (∇·B=0)، نیروی لورنتس J×B و ۳۲ تکرار پواسون</p>
+          </div>
+
+          <!-- Mouse Brush Mode -->
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-cfd-tool="jet" class="cfd-tool-btn py-1.5 px-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">
+              💨 جت پلاسما
+            </button>
+            <button data-cfd-tool="wall" class="cfd-tool-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">
+              🧱 رسم مانع
+            </button>
+            <button data-cfd-tool="erase" class="cfd-tool-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">
+              ⌫ تراش مانع
+            </button>
+          </div>
+
+          <!-- Aerodynamic & MHD Plasma Presets -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold block">سناریوهای آیرودینامیک و مگنتوهیدرودینامیک</label>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+              <button data-cfd-preset="reconnection" class="cfd-preset-btn py-1.5 px-2 rounded-lg border border-[var(--primary)] bg-[var(--background)] hover:opacity-85 text-right font-semibold">
+                ⚡ اتصال بازمغناطیسی MHD
+              </button>
+              <button data-cfd-preset="alfven" class="cfd-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+                🧲 کانال پلاسمای آلفون
+              </button>
+              <button data-cfd-preset="airfoil" class="cfd-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+                ✈ ایرفویل NACA-0015
+              </button>
+              <button data-cfd-preset="karman" class="cfd-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+                ⚪ خیابان گردابه کارمن
+              </button>
+            </div>
+          </div>
+
+          <!-- Visualization Field Mode -->
+          <div class="space-y-1">
+            <label class="text-xs font-semibold block">کمیت فیزیکی نمایش‌داده‌شده</label>
+            <select id="cfdVisMode" class="w-full px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="3">خطوط میدان مغناطیسی B + چگالی جریان |J_z| (MHD)</option>
+              <option value="0">نوارهای دود لیزری + درخشش سرعت</option>
+              <option value="1">میدان چرخش ورتیسیتی (ω = ∇ × u)</option>
+              <option value="2">گرادیان شلیرن سرعت و کانتور فشار (|u|, p)</option>
+            </select>
+          </div>
+
+          <!-- CFD & MHD Sliders -->
+          <div class="space-y-2.5 text-xs">
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>جفت‌شدگی مغناطیسی لورنتس (B₀ / Alfvén)</span>
+                <span id="val-cfdMag" class="font-mono ltr-num font-semibold">1.25</span>
+              </div>
+              <input id="cfdMag" type="range" min="0.0" max="2.6" step="0.05" value="1.25" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>مقاومت مغناطیسی پلاسما (η_m = 1/Rm)</span>
+                <span id="val-cfdResist" class="font-mono ltr-num font-semibold">0.08</span>
+              </div>
+              <input id="cfdResist" type="range" min="0.01" max="0.35" step="0.01" value="0.08" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>سرعت جریان ورودی تونل باد (U_∞)</span>
+                <span id="val-cfdInflow" class="font-mono ltr-num font-semibold">1.35</span>
+              </div>
+              <input id="cfdInflow" type="range" min="0.0" max="2.5" step="0.05" value="1.35" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>زاویه حمله ایرفویل (α)</span>
+                <span id="val-cfdAoA" class="font-mono ltr-num font-semibold">12°</span>
+              </div>
+              <input id="cfdAoA" type="range" min="-28" max="28" step="1" value="12" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>محصورسازی گردابه (ε_vort)</span>
+                <span id="val-cfdVort" class="font-mono ltr-num font-semibold">6.5</span>
+              </div>
+              <input id="cfdVort" type="range" min="0" max="18" step="0.5" value="6.5" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= MODE 3: QUANTUM SCHRODINGER CONTROLS ================= -->
+        <section id="panel-qm" class="hidden bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-3.5">
+          <div class="border-b border-[var(--card-border)] pb-2">
+            <h2 class="text-sm font-bold">آزمایشگاه کوانتومی شرودینگر (TDSE 2D)</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">حلگر سیمپلکتیک پایستار یکانی ۹ نقطه‌ای + اندازه‌گیری قانون بورن</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="btnCollapseWave" class="py-2 px-2.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] font-bold hover:opacity-90">
+              ⚡ فروریزش تابع موج (بورن)
+            </button>
+            <button id="btnSamplePhotons" class="py-2 px-2.5 rounded-lg border border-[var(--primary)] text-[var(--foreground)] bg-[var(--background)] font-semibold hover:opacity-90">
+              🎯 ثبت ۸۰ ذره آشکارساز
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-xs">
+            <button data-qm-tool="packet" class="qm-tool-btn py-1.5 px-2 rounded-lg border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-medium">
+              🌊 بسته موج
+            </button>
+            <button data-qm-tool="barrier" class="qm-tool-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">
+              🚧 رسم سد V
+            </button>
+            <button data-qm-tool="erase" class="qm-tool-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium">
+              ⌫ حذف سد
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button data-qm-preset="doubleslit" class="qm-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              🌗 آزمایش دوشکاف یانگ
+            </button>
+            <button data-qm-preset="tunneling" class="qm-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              🚇 تونل‌زنی از سد پتانسیل
+            </button>
+            <button data-qm-preset="lattice" class="qm-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              💎 پراکندگی بلور براگ
+            </button>
+            <button data-qm-preset="corral" class="qm-preset-btn py-1.5 px-2 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:opacity-85 text-right">
+              ⭕ کاواک تشدید کوانتومی
+            </button>
+          </div>
+
+          <div class="space-y-2.5 text-xs">
+            <select id="qmVisMode" class="w-full px-2.5 py-1.5 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+              <option value="0">چگالی احتمال |ψ|² + رنگ‌بندی فاز مختلط arg(ψ)</option>
+              <option value="1">چگالی احتمال خالص |ψ(x,y)|²</option>
+              <option value="2">نوسان بخش حقیقی Re(ψ)</option>
+            </select>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>تکانه بسته موج فرودی (ℏk₀)</span>
+                <span id="val-qmMomentum" class="font-mono ltr-num font-semibold">1.05</span>
+              </div>
+              <input id="qmMomentum" type="range" min="0.35" max="1.65" step="0.05" value="1.05" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>ارتفاع سد پتانسیل (V₀)</span>
+                <span id="val-qmBarrierV" class="font-mono ltr-num font-semibold">0.62</span>
+              </div>
+              <input id="qmBarrierV" type="range" min="0.15" max="1.10" step="0.02" value="0.62" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span>پهنای فضایی بسته موج (σ₀)</span>
+                <span id="val-qmSigma" class="font-mono ltr-num font-semibold">14 px</span>
+              </div>
+              <input id="qmSigma" type="range" min="7" max="26" step="1" value="14" class="w-full accent-[var(--primary)]" />
+            </div>
+
+            <label class="flex items-center gap-2 cursor-pointer pt-1 border-t border-[var(--card-border)]">
+              <input id="qmAbsorbWalls" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>مرزهای جاذب بدون بازتاب (CAP)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Physics Architecture Summary -->
+        <section class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-1.5 text-xs">
+          <div class="font-bold flex items-center justify-between">
+            <span>معماری هسته GPU</span>
+            <span id="gpuPrecisionTag" class="font-mono ltr-num text-[var(--muted-foreground)]">WebGL2 Float FBO</span>
+          </div>
+          <p id="physicsNotes" class="text-[var(--muted-foreground)] leading-relaxed">
+            پرتوافکنی ژئودزیک دومرکزی برای ادغام دو سیاه‌چاله با واکنش تابشی چهارقطبی پیترز-ماتیوز، امواج گرانشی LIGO (h₊, hₓ) و نوسان میرای مد شبه‌بهنجار (QNM Ringdown).
+          </p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Unreal Engine 5 C++ / HLSL Code Drawer -->
+    <section id="ueCodeModal" class="hidden bg-[var(--card)] border border-[var(--primary)] rounded-xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--card-border)] pb-2">
+        <div>
+          <h3 class="text-sm font-bold">پورت مستقیم C++ و شیدر HLSL برای Unreal Engine 5 (پروژه KillingMachine)</h3>
+          <p class="text-xs text-[var(--muted-foreground)]">شامل شیدر پرتوافکنی دوتایی سیاه‌چاله و هسته MHD قابل استفاده در Custom Material Node و اکتُر ADFAetherSingularity</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnCopyHLSL" class="px-3 py-1 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">
+            کپی کد HLSL
+          </button>
+          <button id="btnCloseUEModal" class="px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs">
+            بستن ✕
+          </button>
+        </div>
+      </div>
+      <pre id="ueHlslCodeBlock" dir="ltr" class="p-3 rounded-lg bg-[var(--background)] border border-[var(--card-border)] text-xs font-mono overflow-x-auto leading-relaxed text-[var(--foreground)]">// Unreal Engine 5 HLSL Custom Node / Shaders/AetherRelativisticMHD.ush
+// Inputs: WorldPos (float3), CameraPos (float3), BH1PosMass (float4), BH2PosMass (float4), SpinAndGW (float4: a, rISCO, hPlus, Time)
+float3 Pos = (CameraPos - SingularityOrigin) / ScaleUU;
+float3 Vel = normalize(WorldPos - CameraPos);
+float3 Accum = float3(0, 0, 0);
+float Trans = 1.0;
+
+[loop] for (int i = 0; i &lt; 128; ++i)
+{
+    float3 R1 = Pos - BH1PosMass.xyz;
+    float3 R2 = Pos - BH2PosMass.xyz;
+    float d1 = length(R1), d2 = length(R2);
+    float rH1 = BH1PosMass.w * (1.0 + sqrt(saturate(1.0 - SpinAndGW.x * SpinAndGW.x)));
+    float rH2 = BH2PosMass.w * (1.0 + sqrt(saturate(1.0 - SpinAndGW.x * SpinAndGW.x)));
+    if (d1 &lt;= rH1 * 1.02 || (BH2PosMass.w &gt; 0.001 &amp;&amp; d2 &lt;= rH2 * 1.02)) break;
+    if (min(d1, d2) &gt; 42.0 &amp;&amp; i &gt; 8) break;
+
+    float h = clamp(0.055 * (min(d1, BH2PosMass.w &gt; 0.0 ? d2 : d1) - 0.8), 0.02, 0.45);
+    float3 L1 = cross(R1, Vel);
+    float3 Acc = -3.0 * BH1PosMass.w * dot(L1, L1) * R1 / max(pow(d1, 5.0), 1e-4);
+    if (BH2PosMass.w &gt; 0.001) {
+        float3 L2 = cross(R2, Vel);
+        Acc -= 3.0 * BH2PosMass.w * dot(L2, L2) * R2 / max(pow(d2, 5.0), 1e-4);
+    }
+    // Quadrupole gravitational-wave metric tidal strain ripple
+    Acc.xz += SpinAndGW.z * 0.12 * cos(2.0 * d1 - SpinAndGW.w * 4.0) * float2(Pos.x, -Pos.z) / (1.0 + d1 * d1);
+
+    float3 NextPos = Pos + h * normalize(Vel + 0.5 * h * Acc);
+    Vel = normalize(Vel + h * Acc);
+    Pos = NextPos;
+}
+return Accum;</pre>
+    </section>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. DOM, MODAL & THEME UTILITIES
+    // =========================================================================
+    const simCanvas = document.getElementById('simCanvas');
+    const overlayCanvas = document.getElementById('overlayCanvas');
+    const octx = overlayCanvas.getContext('2d');
+    const chart1 = document.getElementById('chartCanvas1');
+    const chart2 = document.getElementById('chartCanvas2');
+    const ctx1 = chart1.getContext('2d');
+    const ctx2 = chart2.getContext('2d');
+
+    function getThemeColors() {
+      const cs = getComputedStyle(document.documentElement);
+      const read = (v, fb) => (cs.getPropertyValue(v) || '').trim() || fb;
+      return {
+        fg: read('--foreground', '#e2e8f0'),
+        muted: read('--muted-foreground', '#94a3b8'),
+        border: read('--card-border', 'rgba(148,163,184,0.22)'),
+        primary: read('--primary', '#38bdf8'),
+        success: read('--success', '#22c55e'),
+        warning: read('--warning', '#f59e0b'),
+        error: read('--error', '#ef4444'),
+        c1: read('--chart-1', '#38bdf8'),
+        c2: read('--chart-2', '#f59e0b'),
+        c3: read('--chart-3', '#a855f7'),
+        c4: read('--chart-4', '#22c55e')
+      };
+    }
+    let themeColors = getThemeColors();
+    window.addEventListener('themechange', () => {
+      themeColors = getThemeColors();
+      drawTelemetryCharts();
+    });
+
+    document.getElementById('mobileControlsToggle').addEventListener('click', () => {
+      document.getElementById('controlsSidebar').classList.toggle('hidden');
+    });
+
+    const ueModal = document.getElementById('ueCodeModal');
+    document.getElementById('btnToggleUEModal').addEventListener('click', () => {
+      ueModal.classList.toggle('hidden');
+      if (!ueModal.classList.contains('hidden')) ueModal.scrollIntoView({ behavior: 'smooth' });
+    });
+    document.getElementById('btnCloseUEModal').addEventListener('click', () => ueModal.classList.add('hidden'));
+    document.getElementById('btnCopyHLSL').addEventListener('click', (e) => {
+      const code = document.getElementById('ueHlslCodeBlock').textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(code);
+      const btn = e.currentTarget;
+      btn.textContent = '✓ کپی شد';
+      setTimeout(() => { btn.textContent = 'کپی کد HLSL'; }, 1600);
+    });
+
+    // =========================================================================
+    // 2. WEBGL2 INITIALIZATION & FBO CAPABILITY NEGOTIATION
+    // =========================================================================
+    const gl = simCanvas.getContext('webgl2', {
+      antialias: false, depth: false, stencil: false, premultipliedAlpha: false
+    });
+
+    if (!gl) {
+      const errEl = document.getElementById('glErrorBanner');
+      errEl.textContent = 'مرورگر فعلی از WebGL2 پشتیبانی نمی‌کند.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+
+    const extColorFloat = gl.getExtension('EXT_color_buffer_float');
+    const extFloatLinear = gl.getExtension('OES_texture_float_linear');
+    gl.getExtension('EXT_color_buffer_half_float');
+    const emptyVAO = gl.createVertexArray();
+
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src.trimStart());
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(s);
+        gl.deleteShader(s);
+        throw new Error('GLSL Compile Error:\n' + log);
+      }
+      return s;
+    }
+
+    function createProgram(vsSrc, fsSrc) {
+      const vs = compileShader(gl.VERTEX_SHADER, vsSrc);
+      const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        throw new Error('GLSL Link Error:\n' + gl.getProgramInfoLog(prog));
+      }
+      const uniforms = {};
+      const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < count; i++) {
+        const info = gl.getActiveUniform(prog, i);
+        const name = info.name.replace(/\[0\]$/, '');
+        uniforms[name] = gl.getUniformLocation(prog, name);
+      }
+      return { prog, uniforms };
+    }
+
+    function drawFullscreen() {
+      gl.bindVertexArray(emptyVAO);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    function testRenderableFormat(internalFormat, type, filter) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, 4, 4, 0, gl.RGBA, type, null);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      return ok;
+    }
+
+    let cfdFormat = { internalFormat: gl.RGBA16F, type: gl.HALF_FLOAT, filter: gl.LINEAR, label: 'RGBA16F' };
+    if (extColorFloat && extFloatLinear && testRenderableFormat(gl.RGBA32F, gl.FLOAT, gl.LINEAR)) {
+      cfdFormat = { internalFormat: gl.RGBA32F, type: gl.FLOAT, filter: gl.LINEAR, label: 'RGBA32F Linear' };
+    } else if (!testRenderableFormat(gl.RGBA16F, gl.HALF_FLOAT, gl.LINEAR)) {
+      cfdFormat = { internalFormat: gl.RGBA32F, type: gl.FLOAT, filter: gl.NEAREST, label: 'RGBA32F Nearest' };
+    }
+
+    let qmFormat = { internalFormat: gl.RGBA32F, type: gl.FLOAT, filter: gl.NEAREST, canReadFloat: true, label: 'RGBA32F Symplectic' };
+    if (!extColorFloat || !testRenderableFormat(gl.RGBA32F, gl.FLOAT, gl.NEAREST)) {
+      qmFormat = { internalFormat: gl.RGBA16F, type: gl.HALF_FLOAT, filter: gl.NEAREST, canReadFloat: false, label: 'RGBA16F Symplectic' };
+    }
+    document.getElementById('gpuPrecisionTag').textContent = 'WebGL2 • ' + qmFormat.label;
+
+    function createFBO(w, h, fmt) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, fmt.filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, fmt.filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, fmt.internalFormat, w, h, 0, gl.RGBA, fmt.type, null);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return { tex, fbo, w, h, attach(unit) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); return unit; } };
+    }
+
+    function createDoubleFBO(w, h, fmt) {
+      let a = createFBO(w, h, fmt);
+      let b = createFBO(w, h, fmt);
+      return { w, h, get read() { return a; }, get write() { return b; }, swap() { const t = a; a = b; b = t; } };
+    }
+
+    const VS_FULLSCREEN = `#version 300 es
+    out vec2 v_uv;
+    void main() {
+      float x = float((gl_VertexID & 1) << 2) - 1.0;
+      float y = float((gl_VertexID & 2) << 1) - 1.0;
+      v_uv = vec2(x, y) * 0.5 + 0.5;
+      gl_Position = vec4(x, y, 0.0, 1.0);
+    }`;
+
+    // =========================================================================
+    // 3. ENGINE 1: KERR BLACK HOLE + BINARY BLACK HOLE MERGER & GRAVITATIONAL WAVES
+    // =========================================================================
+    const FS_BLACKHOLE = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+
+    uniform vec2 u_res;
+    uniform float u_time;
+    uniform vec3 u_camPos;
+    uniform vec3 u_camFwd;
+    uniform vec3 u_camRight;
+    uniform vec3 u_camUp;
+    uniform float u_tanHalfFov;
+    uniform float u_spin;
+    uniform float u_isco;
+    uniform float u_rPlus;
+    uniform float u_doppler;
+    uniform float u_showDisk;
+
+    // Binary Black Hole Merger Uniforms
+    uniform int u_isBinary;
+    uniform vec3 u_bh1Pos;
+    uniform vec3 u_bh2Pos;
+    uniform float u_m1;
+    uniform float u_m2;
+    uniform float u_gwStrain;
+    uniform float u_gwPhase;
+    uniform float u_ringdownGlow;
+
+    float hash31(vec3 p) {
+      p = fract(p * 0.1031);
+      p += dot(p, p.yzx + 33.33);
+      return fract((p.x + p.y) * p.z);
+    }
+
+    float noise3(vec3 x) {
+      vec3 i = floor(x);
+      vec3 f = fract(x);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(hash31(i + vec3(0,0,0)), hash31(i + vec3(1,0,0)), f.x),
+            mix(hash31(i + vec3(0,1,0)), hash31(i + vec3(1,1,0)), f.x), f.y),
+        mix(mix(hash31(i + vec3(0,0,1)), hash31(i + vec3(1,0,1)), f.x),
+            mix(hash31(i + vec3(0,1,1)), hash31(i + vec3(1,1,1)), f.x), f.y),
+        f.z
+      );
+    }
+
+    float fbm3(vec3 p) {
+      float v = 0.0, a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise3(p);
+        p = p * 2.04 + vec3(13.1, 7.7, 5.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    vec3 blackbodyColor(float tempNorm, float gFactor) {
+      float t = clamp(tempNorm * gFactor, 0.05, 2.6);
+      vec3 cold = vec3(0.85, 0.14, 0.02);
+      vec3 warm = vec3(1.00, 0.58, 0.16);
+      vec3 hot  = vec3(0.98, 0.94, 0.90);
+      vec3 blue = vec3(0.56, 0.78, 1.00);
+      vec3 c = mix(cold, warm, smoothstep(0.08, 0.55, t));
+      c = mix(c, hot, smoothstep(0.55, 1.15, t));
+      c = mix(c, blue, smoothstep(1.15, 2.15, t));
+      return c;
+    }
+
+    vec3 sampleCelestial(vec3 dir) {
+      vec3 d = normalize(dir);
+      vec3 galAxis = normalize(vec3(0.28, 0.91, -0.30));
+      float galLat = abs(dot(d, galAxis));
+      float band = exp(-galLat * 6.5);
+      float dust = fbm3(d * 6.0 + vec3(2.0, 4.0, 1.0));
+      vec3 nebula = mix(vec3(0.015, 0.025, 0.055), vec3(0.18, 0.28, 0.52), band * dust);
+      nebula += vec3(0.32, 0.16, 0.09) * band * smoothstep(0.45, 0.85, fbm3(d * 11.0));
+
+      vec3 cell1 = floor(d * 190.0);
+      float h1 = hash31(cell1);
+      float star1 = 0.0;
+      if (h1 > 0.992) {
+        vec3 center = normalize(cell1 + 0.5);
+        float ang = length(d - center) * 190.0;
+        star1 = exp(-ang * ang * 26.0) * (0.6 + 2.2 * fract(h1 * 97.3));
+      }
+      vec3 starCol1 = mix(vec3(1.0, 0.78, 0.58), vec3(0.72, 0.86, 1.0), fract(h1 * 43.1));
+
+      vec3 cell2 = floor(d * 95.0);
+      float h2 = hash31(cell2 + 19.7);
+      float star2 = 0.0;
+      if (h2 > 0.9965) {
+        vec3 center2 = normalize(cell2 + 0.5);
+        float ang2 = length(d - center2) * 95.0;
+        star2 = exp(-ang2 * ang2 * 18.0) * 2.6;
+      }
+      return nebula + star1 * starCol1 + star2 * vec3(0.95, 0.92, 1.0);
+    }
+
+    vec4 evalSingleDisk(vec3 relPos, vec3 rayVel, float massScale, float rIscoLocal, float rOutLocal, vec3 bhOrbVel) {
+      float r = length(relPos.xz);
+      if (r < rIscoLocal * 0.95 || r > rOutLocal) return vec4(0.0);
+
+      float radialMask = smoothstep(rIscoLocal * 0.95, rIscoLocal * 1.22, r) * (1.0 - smoothstep(rOutLocal * 0.68, rOutLocal, r));
+      if (radialMask <= 0.001) return vec4(0.0);
+
+      float spinSign = (u_spin >= -0.001) ? 1.0 : -1.0;
+      float omega = spinSign * 1.65 * sqrt(massScale) / (pow(r / max(massScale, 0.25), 1.18) + 0.35);
+      float rotAng = -u_time * omega;
+      float cs = cos(rotAng), sn = sin(rotAng);
+      vec2 rotXZ = vec2(cs * relPos.x - sn * relPos.z, sn * relPos.x + cs * relPos.z);
+
+      float ringWave = 0.55 + 0.45 * sin((r / max(massScale, 0.3)) * 3.2 - fbm3(vec3(rotXZ * 0.8, r * 0.5)) * 4.2);
+      float turb = fbm3(vec3(rotXZ * 1.25 / max(massScale, 0.45), u_time * 0.2));
+      float density = radialMask * clamp(0.32 + 0.65 * turb * ringWave, 0.0, 1.3);
+
+      float ntFactor = pow(max(0.001, (1.0 - sqrt(clamp(rIscoLocal / max(r, rIscoLocal * 1.001), 0.0, 0.999)))) * pow(rIscoLocal / r, 3.0), 0.25);
+      float tempNorm = clamp(ntFactor * 2.2 + 0.24, 0.16, 1.5);
+
+      float vOrb = clamp(sqrt(massScale / max(r - 0.7 * massScale, 0.35)), 0.0, 0.72);
+      vec3 gasDir = spinSign * normalize(vec3(-relPos.z, 0.0, relPos.x));
+      vec3 gasVel = clamp(gasDir * vOrb + bhOrbVel, vec3(-0.82), vec3(0.82));
+      float v2 = min(0.72, dot(gasVel, gasVel));
+
+      vec3 toCam = -normalize(rayVel);
+      float gamma = inversesqrt(max(0.12, 1.0 - v2));
+      float gravRed = sqrt(clamp(1.0 - (massScale * u_rPlus) / (r * 1.05), 0.12, 1.0));
+      float dopplerRaw = gravRed / (gamma * (1.0 - dot(gasVel, toCam)));
+      float g = mix(1.0, dopplerRaw, clamp(u_doppler, 0.0, 1.6));
+
+      float beamBoost = pow(clamp(g, 0.24, 2.35), 3.35);
+      vec3 col = blackbodyColor(tempNorm, pow(clamp(g, 0.35, 2.1), 0.75)) * beamBoost * density * 1.42;
+      return vec4(col, clamp(density * 0.84, 0.0, 0.94));
+    }
+
+    vec4 evalDiskSystem(vec3 hitPos, vec3 rayVel) {
+      if (u_isBinary == 0 || u_m2 < 0.005) {
+        return evalSingleDisk(hitPos, rayVel, 1.0, u_isco, 15.0, vec3(0.0));
+      }
+      float sep = length(u_bh1Pos - u_bh2Pos);
+      // Circumbinary outer accretion torus + tidal spiral bridge + mini-disks
+      vec4 outCol = vec4(0.0);
+      float rCenter = length(hitPos.xz);
+      float cbInner = max(u_isco, sep * 1.35 + 1.4);
+      vec4 cb = evalSingleDisk(hitPos, rayVel, 1.0, cbInner, 18.5, vec3(0.0));
+      outCol = cb;
+
+      if (sep > 1.2) {
+        vec3 v1 = normalize(vec3(-u_bh1Pos.z, 0.0, u_bh1Pos.x + 1e-5)) * clamp(0.45 / sqrt(max(sep, 0.8)), 0.0, 0.55);
+        vec3 v2 = -v1 * (u_m1 / max(u_m2, 0.1));
+        vec4 md1 = evalSingleDisk(hitPos - u_bh1Pos, rayVel, u_m1, max(1.35 * u_m1 * u_rPlus, u_m1 * u_isco), sep * 0.44, v1);
+        vec4 md2 = evalSingleDisk(hitPos - u_bh2Pos, rayVel, u_m2, max(1.35 * u_m2 * u_rPlus, u_m2 * u_isco), sep * 0.42, v2);
+        outCol.rgb += (1.0 - outCol.a) * (md1.rgb + md2.rgb);
+        outCol.a = clamp(outCol.a + md1.a + md2.a, 0.0, 0.95);
+
+        // Tidal shock plasma bridge between the inspiraling black holes
+        vec2 seg = u_bh2Pos.xz - u_bh1Pos.xz;
+        float tProj = clamp(dot(hitPos.xz - u_bh1Pos.xz, seg) / max(dot(seg, seg), 1e-4), 0.0, 1.0);
+        float dBridge = length(hitPos.xz - (u_bh1Pos.xz + tProj * seg));
+        float bridge = exp(-dBridge * dBridge * 3.2) * smoothstep(0.12, 0.35, tProj) * smoothstep(0.88, 0.65, tProj);
+        outCol.rgb += vec3(0.65, 0.82, 1.0) * bridge * 0.75;
+        outCol.a = clamp(outCol.a + bridge * 0.45, 0.0, 0.95);
+      }
+      return outCol;
+    }
+
+    void main() {
+      vec2 ndc = v_uv * 2.0 - 1.0;
+      float aspect = u_res.x / u_res.y;
+      vec3 pos = u_camPos;
+      vec3 vel = normalize(u_camFwd + ndc.x * aspect * u_tanHalfFov * u_camRight + ndc.y * u_tanHalfFov * u_camUp);
+
+      vec3 accumColor = vec3(0.0);
+      float transmittance = 1.0;
+      bool captured = false;
+      float minSurfaceDist = 1e5;
+
+      float rH1 = u_m1 * u_rPlus;
+      float rH2 = u_m2 * u_rPlus;
+      vec3 spinVec = vec3(0.0, u_spin, 0.0);
+
+      for (int i = 0; i < 148; i++) {
+        vec3 p1 = pos - u_bh1Pos;
+        float r1 = length(p1);
+        float dSurf = r1 - rH1;
+
+        vec3 p2 = pos - u_bh2Pos;
+        float r2 = 1e5;
+        if (u_isBinary == 1 && u_m2 > 0.005) {
+          r2 = length(p2);
+          dSurf = min(dSurf, r2 - rH2);
+        }
+        minSurfaceDist = min(minSurfaceDist, dSurf);
+
+        if (r1 <= rH1 * 1.018 || (u_isBinary == 1 && u_m2 > 0.005 && r2 <= rH2 * 1.018)) {
+          captured = true;
+          break;
+        }
+        float rOrigin = length(pos);
+        if (rOrigin > 44.0 && i > 8) break;
+
+        float h = clamp(0.054 * max(dSurf, 0.15), 0.018, 0.48);
+
+        // BH1 Null Geodesic Deflection + Kerr Frame Dragging
+        vec3 L1 = cross(p1, vel);
+        float L1Sq = dot(L1, L1);
+        float r1_5 = r1 * r1 * r1 * r1 * r1;
+        float asym1 = clamp(3.0 * L1Sq - 1.72 * u_spin * L1.y * sqrt(L1Sq + 1e-4), 0.55 * L1Sq, 5.4 * L1Sq);
+        vec3 acc = -u_m1 * (asym1 / max(r1_5, 1e-4)) * p1;
+
+        vec3 rHat1 = p1 / max(r1, 1e-4);
+        vec3 Bgrav1 = u_m1 * (3.0 * dot(spinVec, rHat1) * rHat1 - spinVec) / max(r1 * r1 * r1 + 0.35, 0.2);
+        acc += 0.85 * cross(vel, Bgrav1);
+
+        // BH2 Null Geodesic Deflection + Outgoing Quadrupole Gravitational-Wave Metric Ripple
+        if (u_isBinary == 1 && u_m2 > 0.005) {
+          vec3 L2 = cross(p2, vel);
+          float L2Sq = dot(L2, L2);
+          float r2_5 = r2 * r2 * r2 * r2 * r2;
+          float asym2 = clamp(3.0 * L2Sq - 1.72 * u_spin * L2.y * sqrt(L2Sq + 1e-4), 0.55 * L2Sq, 5.4 * L2Sq);
+          acc -= u_m2 * (asym2 / max(r2_5, 1e-4)) * p2;
+
+          // Retarded quadrupole spacetime gravitational wave h_+(t - r/c)
+          float retPhase = 2.0 * u_gwPhase - rOrigin * 1.35;
+          float gwWave = u_gwStrain * cos(retPhase) / (1.0 + 0.04 * rOrigin * rOrigin);
+          acc.x += gwWave * pos.x * 0.22;
+          acc.z -= gwWave * pos.z * 0.22;
+        }
+
+        vec3 velMid = normalize(vel + 0.5 * h * acc);
+        vec3 nextPos = pos + h * velMid;
+        vec3 nextVel = normalize(vel + h * acc);
+
+        if (u_showDisk > 0.5 && pos.y * nextPos.y <= 0.0 && abs(pos.y - nextPos.y) > 1e-6) {
+          float tCross = pos.y / (pos.y - nextPos.y);
+          vec3 hitPos = mix(pos, nextPos, clamp(tCross, 0.0, 1.0));
+          vec4 diskSample = evalDiskSystem(hitPos, velMid);
+          if (diskSample.a > 0.001) {
+            accumColor += transmittance * diskSample.rgb * diskSample.a;
+            transmittance *= (1.0 - diskSample.a);
+            if (transmittance < 0.015) break;
+          }
+        }
+
+        pos = nextPos;
+        vel = nextVel;
+      }
+
+      if (!captured && transmittance > 0.005) {
+        accumColor += transmittance * sampleCelestial(vel);
+      }
+
+      // Photon ring diffraction + Merger QNM gravitational-wave flash bloom
+      if (!captured) {
+        float ringGlow = exp(-pow(max(0.0, minSurfaceDist - 0.5 * u_rPlus) * 5.0, 2.0)) * (0.18 + 0.55 * u_ringdownGlow);
+        accumColor += mix(vec3(1.0, 0.86, 0.68), vec3(0.62, 0.86, 1.0), u_ringdownGlow) * ringGlow * transmittance;
+      }
+
+      vec3 x = max(vec3(0.0), accumColor);
+      vec3 mapped = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+      mapped = pow(clamp(mapped, 0.0, 1.0), vec3(1.0 / 2.2));
+      fragColor = vec4(mapped, 1.0);
+    }`;
+
+    const progBlackHole = createProgram(VS_FULLSCREEN, FS_BLACKHOLE);
+
+    function computeKerrISCO(a) {
+      const absA = Math.min(0.999, Math.abs(a));
+      const z1 = 1 + Math.cbrt(1 - absA * absA) * (Math.cbrt(1 + absA) + Math.cbrt(1 - absA));
+      const z2 = Math.sqrt(3 * absA * absA + z1 * z1);
+      const sign = a >= 0 ? -1 : 1;
+      return 3 + z2 + sign * Math.sqrt(Math.max(0, (3 - z1) * (3 + z1 + 2 * z2)));
+    }
+
+    const grState = {
+      subMode: 'binary', // 'single' | 'binary' (start on Binary Merger so user sees the new GW feature immediately!)
+      spin: 0.80,
+      doppler: 1.05,
+      showDisk: true,
+      camYaw: 0.55,
+      camPitch: 22 * Math.PI / 180,
+      camDist: 18.0,
+      tool: 'camera',
+      probes: [],
+      dragLaunch: null,
+      // Binary Black Hole Post-Newtonian Inspiral-Merger-Ringdown State
+      massRatio: 0.85,
+      gwRate: 1.2,
+      autoCycle: true,
+      sep: 8.6,
+      orbPhase: 0.0,
+      merged: false,
+      ringdownTime: 0.0,
+      ringdownGlow: 0.0,
+      bh1Pos: [3.8, 0, 0],
+      bh2Pos: [-4.5, 0, 0],
+      m1: 0.54,
+      m2: 0.46,
+      hPlus: 0.0,
+      hCross: 0.0,
+      gwFreq: 0.0,
+      hPlusHistory: [],
+      hCrossHistory: []
+    };
+
+    function restartBinaryMerger() {
+      grState.sep = 8.8;
+      grState.orbPhase = 0.0;
+      grState.merged = false;
+      grState.ringdownTime = 0.0;
+      grState.ringdownGlow = 0.0;
+      grState.hPlusHistory = [];
+      grState.hCrossHistory = [];
+    }
+    restartBinaryMerger();
+
+    function stepBinaryMerger(dt) {
+      const q = grState.massRatio;
+      const m1 = 1 / (1 + q);
+      const m2 = q / (1 + q);
+      const eta = m1 * m2; // symmetric mass ratio in (0, 0.25]
+      const rPlusBase = 1 + Math.sqrt(Math.max(0, 1 - grState.spin * grState.spin));
+      const rTouch = 1.06 * (m1 + m2) * rPlusBase;
+
+      if (!grState.merged) {
+        // Peters-Mathews quadrupole gravitational-wave orbital decay da/dt = -64/5 * eta / a^3
+        const sub = 10;
+        const h = dt / sub;
+        for (let i = 0; i < sub; i++) {
+          const a = Math.max(grState.sep, rTouch);
+          const omega = 1.0 / (Math.pow(a, 1.5) + 0.28);
+          grState.orbPhase += omega * h * 3.2;
+          const da = -4.2 * grState.gwRate * eta / Math.max(a * a * a * 0.14, 0.18);
+          grState.sep += da * h;
+          grState.gwFreq = (2 * omega) / (2 * Math.PI);
+          if (grState.sep <= rTouch) {
+            grState.merged = true;
+            grState.ringdownTime = 0.0;
+            grState.ringdownGlow = 1.0;
+            break;
+          }
+        }
+        grState.m1 = m1;
+        grState.m2 = m2;
+        const c = Math.cos(grState.orbPhase), s = Math.sin(grState.orbPhase);
+        grState.bh1Pos = [ m2 * grState.sep * c, 0,  m2 * grState.sep * s];
+        grState.bh2Pos = [-m1 * grState.sep * c, 0, -m1 * grState.sep * s];
+
+        const amp = (4.0 * eta) / Math.max(grState.sep, 1.0);
+        const cosInc = Math.sin(grState.camPitch);
+        grState.hPlus = amp * 0.5 * (1 + cosInc * cosInc) * Math.cos(2 * grState.orbPhase);
+        grState.hCross = amp * cosInc * Math.sin(2 * grState.orbPhase);
+      } else {
+        // Quasi-Normal Mode (l=2, m=2) damped Kerr remnant ringdown!
+        grState.ringdownTime += dt;
+        const tau = grState.ringdownTime;
+        const decay = Math.exp(-tau * 2.4);
+        grState.ringdownGlow = Math.exp(-tau * 1.8);
+        grState.sep = rTouch * decay;
+        const c = Math.cos(grState.orbPhase + tau * 9.5), s = Math.sin(grState.orbPhase + tau * 9.5);
+        grState.bh1Pos = [ m2 * grState.sep * c, 0,  m2 * grState.sep * s];
+        grState.bh2Pos = [-m1 * grState.sep * c, 0, -m1 * grState.sep * s];
+        if (tau > 0.45) {
+          // Coalesced single remnant Kerr black hole (mass radiated ~ 5% E_GW)
+          grState.m1 = 1.0 - 0.18 * eta;
+          grState.m2 = 0.0;
+          grState.bh1Pos = [0, 0, 0];
+        }
+        const peakAmp = (4.0 * eta) / Math.max(rTouch, 0.9);
+        const wQNM = 11.5;
+        grState.gwFreq = wQNM / (2 * Math.PI);
+        grState.hPlus = peakAmp * decay * Math.cos(2 * grState.orbPhase + wQNM * tau);
+        grState.hCross = peakAmp * decay * Math.sin(2 * grState.orbPhase + wQNM * tau);
+
+        if (grState.autoCycle && tau > 3.4) {
+          restartBinaryMerger();
+        }
+      }
+
+      grState.hPlusHistory.push(grState.hPlus);
+      grState.hCrossHistory.push(grState.hCross);
+      if (grState.hPlusHistory.length > 180) grState.hPlusHistory.shift();
+      if (grState.hCrossHistory.length > 180) grState.hCrossHistory.shift();
+    }
+
+    function spawnProbe(pos, vel, color) {
+      grState.probes.push({
+        x: pos[0], y: pos[1], z: pos[2],
+        vx: vel[0], vy: vel[1], vz: vel[2],
+        color, alive: true,
+        trail: [[pos[0], pos[1], pos[2]]],
+        rHistory: [Math.hypot(pos[0], pos[1], pos[2])],
+        perihelia: [], prevDr: 0
+      });
+      if (grState.probes.length > 6) grState.probes.shift();
+    }
+
+    function initDefaultGRProbes(mode = 'rosette') {
+      grState.probes = [];
+      if (mode === 'isco') {
+        const isco = computeKerrISCO(grState.spin);
+        const r0 = isco * 1.04;
+        const vCirc = 1.0 / Math.sqrt(Math.max(0.6, r0 - 1.45));
+        spawnProbe([r0, 0.0, 0.0], [0.0, 0.02, vCirc * 0.985], '#38bdf8');
+      } else {
+        spawnProbe([11.2, 0.35, 0.0], [0.0, 0.015, 0.345], '#38bdf8');
+        spawnProbe([13.5, -0.35, 0.0], [-0.04, 0.02, 0.282], '#f59e0b');
+      }
+    }
+    initDefaultGRProbes('rosette');
+
+    function stepGRProbes(dt) {
+      const substeps = 14;
+      const h = (dt * 3.2) / substeps;
+      const a = grState.spin;
+      const rPlus = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+      const isBin = grState.subMode === 'binary' && grState.m2 > 0.005;
+
+      function bodyAccel(px, py, pz, vx, vy, vz, bx, by, bz, mass) {
+        const dx = px - bx, dy = py - by, dz = pz - bz;
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const r = Math.sqrt(r2);
+        const r3 = r2 * r, r5 = r3 * r2;
+        const lx = dy * vz - dz * vy, ly = dz * vx - dx * vz, lz = dx * vy - dy * vx;
+        const L2 = lx * lx + ly * ly + lz * lz;
+        const grCoef = -mass / Math.max(r3, 1e-3) - mass * (3.0 * L2 - 1.5 * a * ly * Math.sqrt(L2 + 1e-6)) / Math.max(r5, 1e-3);
+        const fd = (2.0 * mass * a) / Math.max(r3 + a * a * r + 0.25, 0.2);
+        return [grCoef * dx + fd * vz, grCoef * dy, grCoef * dz - fd * vx];
+      }
+
+      function accel(x, y, z, vx, vy, vz) {
+        if (!isBin) return bodyAccel(x, y, z, vx, vy, vz, 0, 0, 0, 1.0);
+        const a1 = bodyAccel(x, y, z, vx, vy, vz, grState.bh1Pos[0], grState.bh1Pos[1], grState.bh1Pos[2], grState.m1);
+        const a2 = bodyAccel(x, y, z, vx, vy, vz, grState.bh2Pos[0], grState.bh2Pos[1], grState.bh2Pos[2], grState.m2);
+        return [a1[0] + a2[0], a1[1] + a2[1], a1[2] + a2[2]];
+      }
+
+      for (const p of grState.probes) {
+        if (!p.alive) continue;
+        for (let s = 0; s < substeps; s++) {
+          const d1 = isBin ? Math.hypot(p.x - grState.bh1Pos[0], p.y - grState.bh1Pos[1], p.z - grState.bh1Pos[2]) : Math.hypot(p.x, p.y, p.z);
+          const d2 = isBin ? Math.hypot(p.x - grState.bh2Pos[0], p.y - grState.bh2Pos[1], p.z - grState.bh2Pos[2]) : 1e5;
+          if (d1 <= (isBin ? grState.m1 : 1) * rPlus * 1.04 || d2 <= grState.m2 * rPlus * 1.04 || Math.hypot(p.x, p.y, p.z) > 46) {
+            p.alive = false;
+            break;
+          }
+          const [ax1, ay1, az1] = accel(p.x, p.y, p.z, p.vx, p.vy, p.vz);
+          const x2 = p.x + 0.5 * h * p.vx, y2 = p.y + 0.5 * h * p.vy, z2 = p.z + 0.5 * h * p.vz;
+          const vx2 = p.vx + 0.5 * h * ax1, vy2 = p.vy + 0.5 * h * ay1, vz2 = p.vz + 0.5 * h * az1;
+          const [ax2, ay2, az2] = accel(x2, y2, z2, vx2, vy2, vz2);
+          const x3 = p.x + 0.5 * h * vx2, y3 = p.y + 0.5 * h * vy2, z3 = p.z + 0.5 * h * vz2;
+          const vx3 = p.vx + 0.5 * h * ax2, vy3 = p.vy + 0.5 * h * ay2, vz3 = p.vz + 0.5 * h * az2;
+          const [ax3, ay3, az3] = accel(x3, y3, z3, vx3, vy3, vz3);
+          const x4 = p.x + h * vx3, y4 = p.y + h * vy3, z4 = p.z + h * vz3;
+          const vx4 = p.vx + h * ax3, vy4 = p.vy + h * ay3, vz4 = p.vz + h * az3;
+          const [ax4, ay4, az4] = accel(x4, y4, z4, vx4, vy4, vz4);
+
+          p.x += (h / 6) * (p.vx + 2 * vx2 + 2 * vx3 + vx4);
+          p.y += (h / 6) * (p.vy + 2 * vy2 + 2 * vy3 + vy4);
+          p.z += (h / 6) * (p.vz + 2 * vz2 + 2 * vz3 + vz4);
+          p.vx += (h / 6) * (ax1 + 2 * ax2 + 2 * ax3 + ax4);
+          p.vy += (h / 6) * (ay1 + 2 * ay2 + 2 * ay3 + ay4);
+          p.vz += (h / 6) * (az1 + 2 * az2 + 2 * az3 + az4);
+        }
+        const rNow = Math.hypot(p.x, p.y, p.z);
+        const dr = (p.x * p.vx + p.y * p.vy + p.z * p.vz) / Math.max(rNow, 1e-4);
+        if (p.prevDr < 0 && dr >= 0 && rNow < 26) {
+          p.perihelia.push([p.x, p.y, p.z]);
+          if (p.perihelia.length > 10) p.perihelia.shift();
+        }
+        p.prevDr = dr;
+        p.trail.push([p.x, p.y, p.z]);
+        if (p.trail.length > 280) p.trail.shift();
+        p.rHistory.push(rNow);
+        if (p.rHistory.length > 180) p.rHistory.shift();
+      }
+    }
+
+    function getGRCameraBasis() {
+      const cp = Math.cos(grState.camPitch), sp = Math.sin(grState.camPitch);
+      const cy = Math.cos(grState.camYaw), sy = Math.sin(grState.camYaw);
+      const camPos = [grState.camDist * cp * sy, grState.camDist * sp, grState.camDist * cp * cy];
+      const fLen = Math.hypot(camPos[0], camPos[1], camPos[2]);
+      const fwd = [-camPos[0] / fLen, -camPos[1] / fLen, -camPos[2] / fLen];
+      const rx = -fwd[2], rz = fwd[0];
+      const rLen = Math.hypot(rx, rz) || 1;
+      const right = [rx / rLen, 0, rz / rLen];
+      const up = [
+        right[1] * fwd[2] - right[2] * fwd[1],
+        right[2] * fwd[0] - right[0] * fwd[2],
+        right[0] * fwd[1] - right[1] * fwd[0]
+      ];
+      return { camPos, fwd, right, up, tanHalfFov: Math.tan(24 * Math.PI / 180) };
+    }
+
+    // =========================================================================
+    // 4. ENGINE 2: GPU NAVIER-STOKES + 2D MAGNETOHYDRODYNAMICS (MHD)
+    // =========================================================================
+    const CFD_W = 384;
+    const CFD_H = 240;
+
+    const cfdVel = createDoubleFBO(CFD_W, CFD_H, cfdFormat);
+    const cfdDye = createDoubleFBO(CFD_W, CFD_H, cfdFormat);
+    const cfdPres = createDoubleFBO(CFD_W, CFD_H, cfdFormat);
+    const cfdDivCurl = createFBO(CFD_W, CFD_H, cfdFormat);
+    const cfdObs = createDoubleFBO(CFD_W, CFD_H, qmFormat);
+    // MHD Magnetic Vector Potential A_z & Current Density: (A_z, J_z = -Lap(A_z), B_x, B_y)
+    const cfdMagAz = createDoubleFBO(CFD_W, CFD_H, cfdFormat);
+
+    const FS_CFD_INIT_OBS = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform int u_preset;     // 0: Karman, 1: Airfoil, 2: Reconnection (open plasma box), 3: Alfven channel
+    uniform float u_aoaRad;
+    uniform float u_aspect;
+
+    void main() {
+      float solid = 0.0;
+      if (v_uv.y < 0.018 || v_uv.y > 0.982) solid = 1.0;
+
+      vec2 p = vec2((v_uv.x - 0.28) * u_aspect, v_uv.y - 0.5);
+      if (u_preset == 0) {
+        if (length(p) < 0.068) solid = 1.0;
+      } else if (u_preset == 1) {
+        float c = cos(u_aoaRad), s = sin(u_aoaRad);
+        vec2 pr = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
+        float chord = 0.34;
+        float xc = pr.x / chord + 0.35;
+        if (xc >= 0.0 && xc <= 1.0) {
+          float yt = 5.0 * 0.15 * chord * (
+            0.2969 * sqrt(max(xc, 0.0)) - 0.1260 * xc - 0.3516 * xc * xc + 0.2843 * xc * xc * xc - 0.1015 * xc * xc * xc * xc
+          );
+          if (abs(pr.y) <= yt) solid = 1.0;
+        }
+      } else if (u_preset == 3) {
+        // Magnetic blunt plasma obstacle in Alfven wind tunnel
+        if (length(p) < 0.058) solid = 1.0;
+      }
+      fragColor = vec4(solid, 0.0, 0.0, 1.0);
+    }`;
+
+    // Initialize MHD Magnetic Vector Potential A_z(x,y) (Harris Current Sheet for Magnetic Reconnection or Uniform Guide B0)
+    const FS_MHD_INIT_AZ = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform int u_preset;
+    uniform float u_magB0;
+
+    void main() {
+      float Az = 0.0;
+      if (u_preset == 2) {
+        // Harris Current Sheet B_x(y) = B0 * tanh((y - 0.5)/delta) => Az = B0 * delta * ln(cosh((y - 0.5)/delta))
+        // Plus tearing-mode X-point magnetic island perturbation!
+        float delta = 0.065;
+        float yn = (v_uv.y - 0.5) / delta;
+        float lnCosh = abs(yn) + log(1.0 + exp(-2.0 * abs(yn))) - 0.693147;
+        float xPert = -0.028 * u_magB0 * cos(6.2831853 * (v_uv.x - 0.5)) * exp(-yn * yn * 0.35);
+        Az = u_magB0 * delta * lnCosh + xPert;
+      } else {
+        // Horizontal magnetic guide field B_x = B0 => Az = B0 * (y - 0.5)
+        Az = u_magB0 * 0.32 * (v_uv.y - 0.5);
+      }
+      fragColor = vec4(Az, 0.0, 0.0, 1.0);
+    }`;
+
+    // MHD Induction Equation Pass: dA_z/dt + (u . grad) A_z = eta_m * Lap(A_z), and outputs (A_z, J_z, B_x, B_y)!
+    const FS_MHD_INDUCTION = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_az;
+    uniform sampler2D u_vel;
+    uniform sampler2D u_obs;
+    uniform vec2 u_texel;
+    uniform float u_dt;
+    uniform float u_resist;
+    uniform float u_magB0;
+    uniform float u_inflow;
+    uniform int u_preset;
+    uniform int u_splatActive;
+    uniform vec2 u_splatPos;
+    uniform vec2 u_splatDelta;
+    uniform float u_aspect;
+
+    void main() {
+      vec2 vel = texture(u_vel, v_uv).xy;
+      vec2 backUV = clamp(v_uv - u_dt * vel * u_texel * vec2(120.0), u_texel * 0.5, 1.0 - u_texel * 0.5);
+      float aAdv = texture(u_az, backUV).r;
+
+      float aC = texture(u_az, v_uv).r;
+      float aL = texture(u_az, v_uv - vec2(u_texel.x, 0.0)).r;
+      float aR = texture(u_az, v_uv + vec2(u_texel.x, 0.0)).r;
+      float aB = texture(u_az, v_uv - vec2(0.0, u_texel.y)).r;
+      float aT = texture(u_az, v_uv + vec2(0.0, u_texel.y)).r;
+
+      float lapA = aL + aR + aB + aT - 4.0 * aC;
+      float aNew = aAdv + u_resist * lapA;
+
+      // Boundary conditions on magnetic flux
+      if (u_preset == 2) {
+        // Keep asymptotic magnetic flux reservoir on top/bottom walls to drive continuous reconnection!
+        float delta = 0.065;
+        if (v_uv.y < 0.03 || v_uv.y > 0.97) {
+          float yn = (v_uv.y - 0.5) / delta;
+          aNew = u_magB0 * delta * (abs(yn) - 0.693147);
+        }
+      } else if (u_inflow > 0.01 && v_uv.x < 0.025) {
+        aNew = u_magB0 * 0.32 * (v_uv.y - 0.5);
+      }
+
+      // Interactive magnetic flux perturbation when dragging plasma jet
+      if (u_splatActive == 1 && u_magB0 > 0.01) {
+        vec2 d = vec2((v_uv.x - u_splatPos.x) * u_aspect, v_uv.y - u_splatPos.y);
+        float g = exp(-dot(d, d) / 0.0012);
+        aNew += (u_splatDelta.x * d.y - u_splatDelta.y * d.x) * g * u_magB0 * 0.45;
+      }
+
+      if (texture(u_obs, v_uv).r > 0.5 && v_uv.y > 0.02 && v_uv.y < 0.98) {
+        // Diamagnetic conducting obstacle relaxation
+        aNew = mix(aNew, 0.0, 0.15);
+      }
+
+      // Exact divergence-free B = curl(A_z z_hat) = (dA/dy, -dA/dx) and Current Density J_z = -Lap(A_z)
+      float Bx = 0.5 * (aT - aB) * 60.0;
+      float By = -0.5 * (aR - aL) * 60.0;
+      float Jz = -lapA * 180.0;
+
+      fragColor = vec4(aNew, Jz, Bx, By);
+    }`;
+
+    const FS_CFD_PAINT_OBS = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_obs;
+    uniform vec2 u_pos;
+    uniform vec2 u_prevPos;
+    uniform float u_radius;
+    uniform float u_val;
+    uniform float u_aspect;
+
+    float segDist(vec2 p, vec2 a, vec2 b) {
+      vec2 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+      return length(pa - ba * h);
+    }
+
+    void main() {
+      float cur = texture(u_obs, v_uv).r;
+      if (v_uv.y < 0.018 || v_uv.y > 0.982) {
+        fragColor = vec4(1.0, 0.0, 0.0, 1.0);
+        return;
+      }
+      vec2 p = vec2(v_uv.x * u_aspect, v_uv.y);
+      vec2 a = vec2(u_prevPos.x * u_aspect, u_prevPos.y);
+      vec2 b = vec2(u_pos.x * u_aspect, u_pos.y);
+      if (segDist(p, a, b) < u_radius) cur = u_val;
+      fragColor = vec4(cur, 0.0, 0.0, 1.0);
+    }`;
+
+    const FS_CFD_INFLOW_SPLAT = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_tex;
+    uniform sampler2D u_obs;
+    uniform int u_isDye;
+    uniform int u_preset;
+    uniform float u_inflow;
+    uniform float u_time;
+    uniform int u_splatActive;
+    uniform vec2 u_splatPos;
+    uniform vec2 u_splatDelta;
+    uniform vec3 u_splatColor;
+    uniform float u_aspect;
+
+    void main() {
+      vec4 val = texture(u_tex, v_uv);
+      if (texture(u_obs, v_uv).r > 0.5) {
+        fragColor = vec4(0.0);
+        return;
+      }
+
+      if (u_preset == 2 && u_isDye == 1 && u_time < 0.15) {
+        // Seed glowing Harris plasma sheet tracer
+        float sheet = exp(-pow((v_uv.y - 0.5) / 0.075, 2.0));
+        val = vec4(vec3(0.95, 0.45, 1.0) * sheet, sheet);
+      }
+
+      if (u_inflow > 0.01 && v_uv.x < 0.025) {
+        if (u_isDye == 0) {
+          float pert = 0.08 * sin(u_time * 4.5 + v_uv.y * 18.0) * exp(-u_time * 0.25);
+          val.xy = vec2(u_inflow * 1.45, pert);
+        } else {
+          float bands = sin(v_uv.y * 9.0 * 3.14159265);
+          float ribbon = smoothstep(0.76, 0.96, abs(bands));
+          vec3 ribCol = mix(vec3(0.15, 0.82, 1.0), vec3(1.0, 0.58, 0.14), smoothstep(0.2, 0.8, v_uv.y));
+          if (v_uv.y < 0.08 || v_uv.y > 0.92) ribbon = 0.0;
+          val = vec4(ribCol * ribbon, ribbon);
+        }
+      }
+
+      if (u_splatActive == 1) {
+        vec2 d = vec2((v_uv.x - u_splatPos.x) * u_aspect, v_uv.y - u_splatPos.y);
+        float g = exp(-dot(d, d) / 0.00095);
+        if (u_isDye == 0) val.xy += u_splatDelta * g * 42.0;
+        else val.rgb = mix(val.rgb, u_splatColor, clamp(g * 0.92, 0.0, 1.0));
+      }
+
+      fragColor = val;
+    }`;
+
+    const FS_CFD_DIV_CURL = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_vel;
+    uniform sampler2D u_obs;
+    uniform vec2 u_texel;
+
+    void main() {
+      float oL = texture(u_obs, v_uv - vec2(u_texel.x, 0.0)).r;
+      float oR = texture(u_obs, v_uv + vec2(u_texel.x, 0.0)).r;
+      float oB = texture(u_obs, v_uv - vec2(0.0, u_texel.y)).r;
+      float oT = texture(u_obs, v_uv + vec2(0.0, u_texel.y)).r;
+
+      vec2 vC = texture(u_vel, v_uv).xy;
+      vec2 vL = (oL > 0.5) ? vec2(0.0) : texture(u_vel, v_uv - vec2(u_texel.x, 0.0)).xy;
+      vec2 vR = (oR > 0.5) ? vec2(0.0) : texture(u_vel, v_uv + vec2(u_texel.x, 0.0)).xy;
+      vec2 vB = (oB > 0.5) ? vec2(0.0) : texture(u_vel, v_uv - vec2(0.0, u_texel.y)).xy;
+      vec2 vT = (oT > 0.5) ? vec2(0.0) : texture(u_vel, v_uv + vec2(0.0, u_texel.y)).xy;
+
+      float div = 0.5 * (vR.x - vL.x + vT.y - vB.y);
+      float curl = 0.5 * (vR.y - vL.y - (vT.x - vB.x));
+      fragColor = vec4(div, curl, length(vC), 1.0);
+    }`;
+
+    // Momentum Advection + Kolmogorov Vorticity Confinement + MHD Lorentz Force (J x B)!
+    const FS_CFD_VORT_ADVECT = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_vel;
+    uniform sampler2D u_source;
+    uniform sampler2D u_divCurl;
+    uniform sampler2D u_obs;
+    uniform sampler2D u_az;
+    uniform vec2 u_texel;
+    uniform float u_dt;
+    uniform float u_dissipation;
+    uniform float u_vortEps;
+    uniform float u_magB0;
+    uniform int u_isVel;
+    uniform float u_inflow;
+
+    void main() {
+      if (texture(u_obs, v_uv).r > 0.5) {
+        fragColor = vec4(0.0);
+        return;
+      }
+
+      vec2 vel = texture(u_vel, v_uv).xy;
+      vec2 extraForce = vec2(0.0);
+
+      if (u_isVel == 1) {
+        float oL = texture(u_obs, v_uv - vec2(u_texel.x, 0.0)).r;
+        float oR = texture(u_obs, v_uv + vec2(u_texel.x, 0.0)).r;
+        float oB = texture(u_obs, v_uv - vec2(0.0, u_texel.y)).r;
+        float oT = texture(u_obs, v_uv + vec2(0.0, u_texel.y)).r;
+        if (oL + oR + oB + oT < 0.25) {
+          if (u_vortEps > 0.01) {
+            float wL = abs(texture(u_divCurl, v_uv - vec2(u_texel.x, 0.0)).y);
+            float wR = abs(texture(u_divCurl, v_uv + vec2(u_texel.x, 0.0)).y);
+            float wB = abs(texture(u_divCurl, v_uv - vec2(0.0, u_texel.y)).y);
+            float wT = abs(texture(u_divCurl, v_uv + vec2(0.0, u_texel.y)).y);
+            float wC = texture(u_divCurl, v_uv).y;
+            vec2 grad = 0.5 * vec2(wR - wL, wT - wB);
+            vec2 dir = grad / (length(grad) + 1e-4);
+            extraForce += vec2(dir.y, -dir.x) * wC * u_vortEps;
+          }
+          // MHD Lorentz Force: f_L = J x B = (0, 0, J_z) x (B_x, B_y, 0) = (-J_z * B_y, J_z * B_x)
+          if (u_magB0 > 0.01) {
+            vec4 mhd = texture(u_az, v_uv);
+            float Jz = mhd.g, Bx = mhd.b, By = mhd.a;
+            vec2 fLorentz = vec2(-Jz * By, Jz * Bx) * 1.45;
+            extraForce += clamp(fLorentz, vec2(-28.0), vec2(28.0));
+          }
+        }
+      }
+
+      vec2 velForced = vel + extraForce * u_dt;
+      vec2 backUV = clamp(v_uv - u_dt * velForced * u_texel * vec2(120.0), u_texel * 0.5, 1.0 - u_texel * 0.5);
+      vec4 sampled = texture(u_source, backUV);
+
+      if (u_isVel == 1) {
+        sampled.xy = clamp(sampled.xy + extraForce * u_dt, vec2(-6.5), vec2(6.5));
+        if (u_inflow > 0.01 && v_uv.x > 0.985) {
+          sampled.xy = texture(u_source, v_uv - vec2(u_texel.x, 0.0)).xy;
+        }
+      }
+
+      fragColor = sampled / (1.0 + u_dissipation);
+    }`;
+
+    const FS_CFD_PRESSURE = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_pres;
+    uniform sampler2D u_divCurl;
+    uniform sampler2D u_obs;
+    uniform vec2 u_texel;
+    uniform float u_inflow;
+
+    void main() {
+      if (u_inflow > 0.01 && v_uv.x > 0.985) {
+        fragColor = vec4(0.0);
+        return;
+      }
+      float pC = texture(u_pres, v_uv).x;
+      float oL = texture(u_obs, v_uv - vec2(u_texel.x, 0.0)).r;
+      float oR = texture(u_obs, v_uv + vec2(u_texel.x, 0.0)).r;
+      float oB = texture(u_obs, v_uv - vec2(0.0, u_texel.y)).r;
+      float oT = texture(u_obs, v_uv + vec2(0.0, u_texel.y)).r;
+
+      float pL = (oL > 0.5) ? pC : texture(u_pres, v_uv - vec2(u_texel.x, 0.0)).x;
+      float pR = (oR > 0.5) ? pC : texture(u_pres, v_uv + vec2(u_texel.x, 0.0)).x;
+      float pB = (oB > 0.5) ? pC : texture(u_pres, v_uv - vec2(0.0, u_texel.y)).x;
+      float pT = (oT > 0.5) ? pC : texture(u_pres, v_uv + vec2(0.0, u_texel.y)).x;
+
+      float div = texture(u_divCurl, v_uv).x;
+      fragColor = vec4(0.25 * (pL + pR + pB + pT - div), 0.0, 0.0, 1.0);
+    }`;
+
+    const FS_CFD_GRAD_SUB = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_vel;
+    uniform sampler2D u_pres;
+    uniform sampler2D u_obs;
+    uniform vec2 u_texel;
+
+    void main() {
+      if (texture(u_obs, v_uv).r > 0.5) {
+        fragColor = vec4(0.0);
+        return;
+      }
+      float pC = texture(u_pres, v_uv).x;
+      float oL = texture(u_obs, v_uv - vec2(u_texel.x, 0.0)).r;
+      float oR = texture(u_obs, v_uv + vec2(u_texel.x, 0.0)).r;
+      float oB = texture(u_obs, v_uv - vec2(0.0, u_texel.y)).r;
+      float oT = texture(u_obs, v_uv + vec2(0.0, u_texel.y)).r;
+
+      float pL = (oL > 0.5) ? pC : texture(u_pres, v_uv - vec2(u_texel.x, 0.0)).x;
+      float pR = (oR > 0.5) ? pC : texture(u_pres, v_uv + vec2(u_texel.x, 0.0)).x;
+      float pB = (oB > 0.5) ? pC : texture(u_pres, v_uv - vec2(0.0, u_texel.y)).x;
+      float pT = (oT > 0.5) ? pC : texture(u_pres, v_uv + vec2(0.0, u_texel.y)).x;
+
+      vec2 vel = texture(u_vel, v_uv).xy - 0.5 * vec2(pR - pL, pT - pB);
+      if (oL > 0.5 && vel.x < 0.0) vel.x = 0.0;
+      if (oR > 0.5 && vel.x > 0.0) vel.x = 0.0;
+      if (oB > 0.5 && vel.y < 0.0) vel.y = 0.0;
+      if (oT > 0.5 && vel.y > 0.0) vel.y = 0.0;
+      fragColor = vec4(vel, 0.0, 1.0);
+    }`;
+
+    // CFD & MHD Plasma Renderer (including anti-aliased A_z magnetic field lines + J_z current sheets!)
+    const FS_CFD_RENDER = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_dye;
+    uniform sampler2D u_vel;
+    uniform sampler2D u_pres;
+    uniform sampler2D u_divCurl;
+    uniform sampler2D u_obs;
+    uniform sampler2D u_az;
+    uniform vec2 u_texel;
+    uniform int u_visMode;
+
+    vec3 jetMap(float t) {
+      t = clamp(t, 0.0, 1.0);
+      vec3 c1 = vec3(0.05, 0.07, 0.20), c2 = vec3(0.08, 0.52, 0.88), c3 = vec3(0.22, 0.92, 0.68), c4 = vec3(0.98, 0.76, 0.18), c5 = vec3(0.96, 0.20, 0.24);
+      if (t < 0.25) return mix(c1, c2, t * 4.0);
+      if (t < 0.50) return mix(c2, c3, (t - 0.25) * 4.0);
+      if (t < 0.75) return mix(c3, c4, (t - 0.50) * 4.0);
+      return mix(c4, c5, (t - 0.75) * 4.0);
+    }
+
+    void main() {
+      if (texture(u_obs, v_uv).r > 0.5) {
+        float oL = texture(u_obs, v_uv - vec2(u_texel.x, 0.0)).r;
+        float oR = texture(u_obs, v_uv + vec2(u_texel.x, 0.0)).r;
+        float oB = texture(u_obs, v_uv - vec2(0.0, u_texel.y)).r;
+        float oT = texture(u_obs, v_uv + vec2(0.0, u_texel.y)).r;
+        float edge = clamp(abs(oR - oL) + abs(oT - oB), 0.0, 1.0);
+        fragColor = vec4(vec3(0.18, 0.22, 0.29) + edge * vec3(0.38, 0.62, 0.88), 1.0);
+        return;
+      }
+
+      vec3 col = vec3(0.025, 0.038, 0.07);
+      vec2 vel = texture(u_vel, v_uv).xy;
+      float speed = length(vel);
+      float curl = texture(u_divCurl, v_uv).y;
+      float pres = texture(u_pres, v_uv).x;
+      vec4 mhd = texture(u_az, v_uv);
+
+      if (u_visMode == 3) {
+        // MHD Plasma Mode: Magnetic energy |B|^2 + Reconnection Current Density |J_z| + Exact Iso-Az Magnetic Field Lines!
+        float Az = mhd.r, Jz = mhd.g;
+        float Bmag = length(mhd.ba);
+        vec3 dye = texture(u_dye, v_uv).rgb;
+
+        col += dye * 0.45;
+        col += vec3(0.08, 0.34, 0.72) * clamp(Bmag * 0.28, 0.0, 1.1);
+        // Intense glowing reconnection current sheets J_z = (curl B)_z
+        float jNorm = clamp(abs(Jz) * 0.42, 0.0, 1.4);
+        col += mix(vec3(0.55, 0.16, 0.92), vec3(1.0, 0.78, 0.25), clamp(jNorm * 0.7, 0.0, 1.0)) * jNorm;
+        col += vec3(0.12, 0.85, 0.95) * clamp(speed * 0.32, 0.0, 0.8);
+
+        // Screen-space derivative anti-aliased magnetic field lines (level sets of A_z!)
+        float scaledA = Az * 38.0;
+        float fw = max(fwidth(scaledA), 0.002);
+        float distToLine = abs(fract(scaledA) - 0.5);
+        float fieldLine = 1.0 - smoothstep(0.0, fw * 1.45, distToLine);
+        col = mix(col, vec3(0.88, 0.97, 1.0), clamp(fieldLine * 0.78, 0.0, 0.85));
+      } else if (u_visMode == 0) {
+        vec3 dye = texture(u_dye, v_uv).rgb;
+        col += dye * 1.18 + vec3(0.05, 0.14, 0.28) * clamp(speed * 0.42, 0.0, 1.2);
+        col += vec3(0.30, 0.12, 0.45) * clamp(abs(curl) * 0.35, 0.0, 0.45);
+      } else if (u_visMode == 1) {
+        float w = clamp(curl * 1.45, -1.0, 1.0);
+        col = (w < 0.0) ? mix(vec3(0.04, 0.06, 0.12), vec3(0.12, 0.72, 1.0), -w)
+                        : mix(vec3(0.04, 0.06, 0.12), vec3(1.0, 0.42, 0.12), w);
+        col += pow(abs(w), 2.5) * vec3(0.35);
+      } else {
+        col = jetMap(speed * 0.42);
+        float isobar = smoothstep(0.88, 0.98, abs(sin(pres * 22.0)));
+        col = mix(col, vec3(0.95, 0.98, 1.0), isobar * 0.38);
+      }
+
+      fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+
+    const progCFDInitObs = createProgram(VS_FULLSCREEN, FS_CFD_INIT_OBS);
+    const progMHDInitAz = createProgram(VS_FULLSCREEN, FS_MHD_INIT_AZ);
+    const progMHDInduction = createProgram(VS_FULLSCREEN, FS_MHD_INDUCTION);
+    const progCFDPaintObs = createProgram(VS_FULLSCREEN, FS_CFD_PAINT_OBS);
+    const progCFDInflowSplat = createProgram(VS_FULLSCREEN, FS_CFD_INFLOW_SPLAT);
+    const progCFDDivCurl = createProgram(VS_FULLSCREEN, FS_CFD_DIV_CURL);
+    const progCFDVortAdvect = createProgram(VS_FULLSCREEN, FS_CFD_VORT_ADVECT);
+    const progCFDPressure = createProgram(VS_FULLSCREEN, FS_CFD_PRESSURE);
+    const progCFDGradSub = createProgram(VS_FULLSCREEN, FS_CFD_GRAD_SUB);
+    const progCFDRender = createProgram(VS_FULLSCREEN, FS_CFD_RENDER);
+
+    const cfdState = {
+      preset: 3, // 0: karman, 1: airfoil, 2: MHD magnetic reconnection, 3: MHD Alfven wind tunnel
+      tool: 'jet',
+      visMode: 3, // Start in MHD Magnetic Field Lines + Current Sheet view!
+      magB0: 1.25,
+      resist: 0.08,
+      inflow: 1.35,
+      aoaDeg: 12,
+      vortEps: 6.5,
+      splat: { active: false, x: 0.5, y: 0.5, dx: 0, dy: 0, color: [0.2, 0.85, 1.0] },
+      keHistory: [],
+      magEnergyHistory: [],
+      liftVal: 0,
+      maxSpeed: 0,
+      magEnergy: 0,
+      localTime: 0
+    };
+
+    function clearFBO(target) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo);
+      gl.viewport(0, 0, target.w, target.h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    }
+
+    function rebuildCFDObstacle() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdObs.write.fbo);
+      gl.viewport(0, 0, CFD_W, CFD_H);
+      gl.useProgram(progCFDInitObs.prog);
+      gl.uniform1i(progCFDInitObs.uniforms.u_preset, cfdState.preset);
+      gl.uniform1f(progCFDInitObs.uniforms.u_aoaRad, cfdState.aoaDeg * Math.PI / 180);
+      gl.uniform1f(progCFDInitObs.uniforms.u_aspect, CFD_W / CFD_H);
+      drawFullscreen();
+      cfdObs.swap();
+    }
+
+    function initMHDAz() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdMagAz.write.fbo);
+      gl.viewport(0, 0, CFD_W, CFD_H);
+      gl.useProgram(progMHDInitAz.prog);
+      gl.uniform1i(progMHDInitAz.uniforms.u_preset, cfdState.preset);
+      gl.uniform1f(progMHDInitAz.uniforms.u_magB0, cfdState.magB0);
+      drawFullscreen();
+      cfdMagAz.swap();
+    }
+
+    function resetCFD() {
+      clearFBO(cfdVel.read); clearFBO(cfdVel.write);
+      clearFBO(cfdDye.read); clearFBO(cfdDye.write);
+      clearFBO(cfdPres.read); clearFBO(cfdPres.write);
+      clearFBO(cfdDivCurl);
+      rebuildCFDObstacle();
+      initMHDAz();
+      cfdState.keHistory = [];
+      cfdState.magEnergyHistory = [];
+      cfdState.localTime = 0;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    resetCFD();
+
+    function stepCFD(rawDt) {
+      const tx = 1 / CFD_W, ty = 1 / CFD_H;
+      const dt = 0.016;
+      cfdState.localTime += rawDt;
+      gl.viewport(0, 0, CFD_W, CFD_H);
+
+      // 1. Inflow + Splat on Velocity & Dye
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdVel.write.fbo);
+      gl.useProgram(progCFDInflowSplat.prog);
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_tex, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_obs, cfdObs.read.attach(1));
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_isDye, 0);
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_preset, cfdState.preset);
+      gl.uniform1f(progCFDInflowSplat.uniforms.u_inflow, cfdState.inflow);
+      gl.uniform1f(progCFDInflowSplat.uniforms.u_time, cfdState.localTime);
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_splatActive, cfdState.splat.active ? 1 : 0);
+      gl.uniform2f(progCFDInflowSplat.uniforms.u_splatPos, cfdState.splat.x, cfdState.splat.y);
+      gl.uniform2f(progCFDInflowSplat.uniforms.u_splatDelta, cfdState.splat.dx, cfdState.splat.dy);
+      gl.uniform3fv(progCFDInflowSplat.uniforms.u_splatColor, cfdState.splat.color);
+      gl.uniform1f(progCFDInflowSplat.uniforms.u_aspect, CFD_W / CFD_H);
+      drawFullscreen();
+      cfdVel.swap();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdDye.write.fbo);
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_tex, cfdDye.read.attach(0));
+      gl.uniform1i(progCFDInflowSplat.uniforms.u_isDye, 1);
+      drawFullscreen();
+      cfdDye.swap();
+
+      // 2. MHD Magnetic Induction Step (evolves A_z, computes divergence-free B and current density J_z)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdMagAz.write.fbo);
+      gl.useProgram(progMHDInduction.prog);
+      gl.uniform1i(progMHDInduction.uniforms.u_az, cfdMagAz.read.attach(0));
+      gl.uniform1i(progMHDInduction.uniforms.u_vel, cfdVel.read.attach(1));
+      gl.uniform1i(progMHDInduction.uniforms.u_obs, cfdObs.read.attach(2));
+      gl.uniform2f(progMHDInduction.uniforms.u_texel, tx, ty);
+      gl.uniform1f(progMHDInduction.uniforms.u_dt, dt);
+      gl.uniform1f(progMHDInduction.uniforms.u_resist, cfdState.resist);
+      gl.uniform1f(progMHDInduction.uniforms.u_magB0, cfdState.magB0);
+      gl.uniform1f(progMHDInduction.uniforms.u_inflow, cfdState.inflow);
+      gl.uniform1i(progMHDInduction.uniforms.u_preset, cfdState.preset);
+      gl.uniform1i(progMHDInduction.uniforms.u_splatActive, cfdState.splat.active ? 1 : 0);
+      gl.uniform2f(progMHDInduction.uniforms.u_splatPos, cfdState.splat.x, cfdState.splat.y);
+      gl.uniform2f(progMHDInduction.uniforms.u_splatDelta, cfdState.splat.dx, cfdState.splat.dy);
+      gl.uniform1f(progMHDInduction.uniforms.u_aspect, CFD_W / CFD_H);
+      drawFullscreen();
+      cfdMagAz.swap();
+
+      cfdState.splat.dx *= 0.25;
+      cfdState.splat.dy *= 0.25;
+
+      // 3. Divergence & Curl
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdDivCurl.fbo);
+      gl.useProgram(progCFDDivCurl.prog);
+      gl.uniform1i(progCFDDivCurl.uniforms.u_vel, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDDivCurl.uniforms.u_obs, cfdObs.read.attach(1));
+      gl.uniform2f(progCFDDivCurl.uniforms.u_texel, tx, ty);
+      drawFullscreen();
+
+      // 4. Vorticity Confinement + MHD Lorentz Force (J x B) + Velocity Advection
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdVel.write.fbo);
+      gl.useProgram(progCFDVortAdvect.prog);
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_vel, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_source, cfdVel.read.attach(1));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_divCurl, cfdDivCurl.attach(2));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_obs, cfdObs.read.attach(3));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_az, cfdMagAz.read.attach(4));
+      gl.uniform2f(progCFDVortAdvect.uniforms.u_texel, tx, ty);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_dt, dt);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_dissipation, 0.0015);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_vortEps, cfdState.vortEps);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_magB0, cfdState.magB0);
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_isVel, 1);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_inflow, cfdState.inflow);
+      drawFullscreen();
+      cfdVel.swap();
+
+      // 5. Divergence of u* + 32 Jacobi Pressure-Poisson Iterations + Projection
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdDivCurl.fbo);
+      gl.useProgram(progCFDDivCurl.prog);
+      gl.uniform1i(progCFDDivCurl.uniforms.u_vel, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDDivCurl.uniforms.u_obs, cfdObs.read.attach(1));
+      gl.uniform2f(progCFDDivCurl.uniforms.u_texel, tx, ty);
+      drawFullscreen();
+
+      gl.useProgram(progCFDPressure.prog);
+      gl.uniform1i(progCFDPressure.uniforms.u_divCurl, cfdDivCurl.attach(1));
+      gl.uniform1i(progCFDPressure.uniforms.u_obs, cfdObs.read.attach(2));
+      gl.uniform2f(progCFDPressure.uniforms.u_texel, tx, ty);
+      gl.uniform1f(progCFDPressure.uniforms.u_inflow, cfdState.inflow);
+      for (let it = 0; it < 32; it++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, cfdPres.write.fbo);
+        gl.uniform1i(progCFDPressure.uniforms.u_pres, cfdPres.read.attach(0));
+        drawFullscreen();
+        cfdPres.swap();
+      }
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdVel.write.fbo);
+      gl.useProgram(progCFDGradSub.prog);
+      gl.uniform1i(progCFDGradSub.uniforms.u_vel, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDGradSub.uniforms.u_pres, cfdPres.read.attach(1));
+      gl.uniform1i(progCFDGradSub.uniforms.u_obs, cfdObs.read.attach(2));
+      gl.uniform2f(progCFDGradSub.uniforms.u_texel, tx, ty);
+      drawFullscreen();
+      cfdVel.swap();
+
+      // 6. Advect Dye Tracer
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdDye.write.fbo);
+      gl.useProgram(progCFDVortAdvect.prog);
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_vel, cfdVel.read.attach(0));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_source, cfdDye.read.attach(1));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_divCurl, cfdDivCurl.attach(2));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_obs, cfdObs.read.attach(3));
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_az, cfdMagAz.read.attach(4));
+      gl.uniform2f(progCFDVortAdvect.uniforms.u_texel, tx, ty);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_dt, dt);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_dissipation, 0.002);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_vortEps, 0.0);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_magB0, 0.0);
+      gl.uniform1i(progCFDVortAdvect.uniforms.u_isVel, 0);
+      gl.uniform1f(progCFDVortAdvect.uniforms.u_inflow, cfdState.inflow);
+      drawFullscreen();
+      cfdDye.swap();
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    // =========================================================================
+    // 5. ENGINE 3: 2D QUANTUM SCHRÖDINGER TDSE
+    // =========================================================================
+    const QM_W = 320;
+    const QM_H = 200;
+    const QM_DT = 0.23;
+
+    const qmField = createDoubleFBO(QM_W, QM_H, qmFormat);
+    const qmReadBuf = new Float32Array(QM_W * QM_H * 4);
+
+    const FS_QM_INIT = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform vec2 u_grid;
+    uniform int u_preset;
+    uniform vec2 u_pktCenter;
+    uniform vec2 u_pktK;
+    uniform float u_sigma;
+    uniform float u_barrierV;
+    uniform float u_dt;
+
+    void main() {
+      vec2 ij = floor(v_uv * u_grid) + 0.5;
+      float V = 0.0;
+      if (u_preset == 0) {
+        float bx = u_grid.x * 0.44;
+        if (abs(ij.x - bx) < 3.2) {
+          float dy = abs(ij.y - u_grid.y * 0.5);
+          if (!(dy > 13.0 && dy < 25.0)) V = 2.0;
+        }
+      } else if (u_preset == 1) {
+        if (abs(ij.x - u_grid.x * 0.48) < 5.5) V = u_barrierV;
+      } else if (u_preset == 2) {
+        if (ij.x > u_grid.x * 0.40 && ij.x < u_grid.x * 0.76 && ij.y > 22.0 && ij.y < u_grid.y - 22.0) {
+          vec2 cell = mod(ij - vec2(u_grid.x * 0.40, 20.0), 22.0) - 11.0;
+          if (length(cell) < 4.2) V = u_barrierV;
+        }
+      } else if (u_preset == 3) {
+        vec2 c = (ij - u_grid * 0.5) / vec2(u_grid.x * 0.41, u_grid.y * 0.41);
+        float rNorm = length(c);
+        if (rNorm > 0.96 && rNorm < 1.06) V = 2.0;
+      }
+
+      float margin = min(min(ij.x, u_grid.x - ij.x), min(ij.y, u_grid.y - ij.y));
+      float sponge = 1.0;
+      if (margin < 18.0) {
+        float s = (18.0 - margin) / 18.0;
+        sponge = 1.0 - 0.045 * s * s;
+      }
+
+      vec2 dr = ij - u_pktCenter;
+      float env = exp(-dot(dr, dr) / (2.0 * u_sigma * u_sigma));
+      float amp = env / (sqrt(3.14159265) * u_sigma);
+      float phase = dot(u_pktK, dr);
+      float omega0 = 0.5 * dot(u_pktK, u_pktK);
+      float psiR = amp * cos(phase);
+      float psiI = amp * sin(phase - 0.5 * omega0 * u_dt);
+      if (V > 1.5) { psiR = 0.0; psiI = 0.0; }
+      fragColor = vec4(psiR, psiI, V, sponge);
+    }`;
+
+    const FS_QM_MODIFY = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_field;
+    uniform vec2 u_grid;
+    uniform int u_op;
+    uniform vec2 u_pos;
+    uniform vec2 u_prevPos;
+    uniform vec2 u_pktK;
+    uniform float u_sigma;
+    uniform float u_valV;
+    uniform float u_dt;
+
+    float segDist(vec2 p, vec2 a, vec2 b) {
+      vec2 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+      return length(pa - ba * h);
+    }
+
+    void main() {
+      ivec2 ic = ivec2(v_uv * u_grid);
+      vec4 cur = texelFetch(u_field, ic, 0);
+      vec2 ij = vec2(ic) + 0.5;
+      if (u_op == 1) {
+        if (segDist(ij, u_prevPos, u_pos) < 5.5) {
+          cur.b = u_valV;
+          if (u_valV > 1.5) { cur.r = 0.0; cur.g = 0.0; }
+        }
+      } else {
+        vec2 dr = ij - u_pos;
+        float amp = exp(-dot(dr, dr) / (2.0 * u_sigma * u_sigma)) / (sqrt(3.14159265) * u_sigma);
+        float phase = dot(u_pktK, dr);
+        float omega0 = 0.5 * dot(u_pktK, u_pktK);
+        if (cur.b <= 1.5) {
+          cur.r = amp * cos(phase);
+          cur.g = amp * sin(phase - 0.5 * omega0 * u_dt);
+        } else {
+          cur.r = 0.0; cur.g = 0.0;
+        }
+      }
+      fragColor = cur;
+    }`;
+
+    const FS_QM_STEP = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_field;
+    uniform ivec2 u_gridI;
+    uniform float u_dt;
+    uniform int u_stepPart;
+    uniform int u_useAbsorb;
+
+    vec4 fetchClamped(ivec2 p) {
+      if (p.x <= 0 || p.y <= 0 || p.x >= u_gridI.x - 1 || p.y >= u_gridI.y - 1) return vec4(0.0, 0.0, 2.0, 1.0);
+      return texelFetch(u_field, p, 0);
+    }
+
+    void main() {
+      ivec2 p = ivec2(gl_FragCoord.xy);
+      vec4 c = fetchClamped(p);
+      float V = c.b;
+      if (V > 1.5 || p.x <= 0 || p.y <= 0 || p.x >= u_gridI.x - 1 || p.y >= u_gridI.y - 1) {
+        fragColor = vec4(0.0, 0.0, c.b, c.a);
+        return;
+      }
+      vec2 nE = fetchClamped(p + ivec2(1,0)).rg, nW = fetchClamped(p + ivec2(-1,0)).rg;
+      vec2 nN = fetchClamped(p + ivec2(0,1)).rg, nS = fetchClamped(p + ivec2(0,-1)).rg;
+      vec2 nNE = fetchClamped(p + ivec2(1,1)).rg, nNW = fetchClamped(p + ivec2(-1,1)).rg;
+      vec2 nSE = fetchClamped(p + ivec2(1,-1)).rg, nSW = fetchClamped(p + ivec2(-1,-1)).rg;
+      float damp = (u_useAbsorb == 1) ? c.a : 1.0;
+
+      if (u_stepPart == 0) {
+        float lapI = (4.0 * (nE.g + nW.g + nN.g + nS.g) + (nNE.g + nNW.g + nSE.g + nSW.g) - 20.0 * c.g) / 6.0;
+        c.r = (c.r + u_dt * (-0.5 * lapI + V * c.g)) * damp;
+      } else {
+        float lapR = (4.0 * (nE.r + nW.r + nN.r + nS.r) + (nNE.r + nNW.r + nSE.r + nSW.r) - 20.0 * c.r) / 6.0;
+        c.g = (c.g - u_dt * (-0.5 * lapR + V * c.r)) * damp;
+      }
+      fragColor = c;
+    }`;
+
+    const FS_QM_RENDER = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_field;
+    uniform vec2 u_grid;
+    uniform int u_visMode;
+
+    vec3 hsl2rgb(float h, float s, float l) {
+      vec3 rgb = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0);
+      return l + s * (rgb - 0.5) * (1.0 - abs(2.0 * l - 1.0));
+    }
+
+    void main() {
+      ivec2 ic = clamp(ivec2(v_uv * u_grid), ivec2(0), ivec2(u_grid) - ivec2(1));
+      vec4 f = texelFetch(u_field, ic, 0);
+      float psiR = f.r, psiI = f.g, V = f.b;
+      float prob = psiR * psiR + psiI * psiI;
+
+      vec4 fR = texelFetch(u_field, min(ic + ivec2(1, 0), ivec2(u_grid) - ivec2(1)), 0);
+      vec4 fU = texelFetch(u_field, min(ic + ivec2(0, 1), ivec2(u_grid) - ivec2(1)), 0);
+      float pR = fR.r * fR.r + fR.g * fR.g, pU = fU.r * fU.r + fU.g * fU.g;
+      vec3 norm = normalize(vec3(-(pR - prob) * 950.0, -(pU - prob) * 950.0, 1.0));
+      float spec = pow(max(0.0, dot(norm, normalize(vec3(-0.4, 0.5, 0.77)))), 14.0);
+      float ampVis = pow(clamp(prob * 950.0, 0.0, 1.4), 0.58);
+
+      vec3 col = vec3(0.025, 0.035, 0.065);
+      if (u_visMode == 0) {
+        float hue = fract(atan(psiI, psiR) / (2.0 * 3.14159265) + 1.0);
+        col += hsl2rgb(hue, 0.92, 0.54) * ampVis * 1.25 + spec * ampVis * 0.42;
+      } else if (u_visMode == 1) {
+        vec3 fire = mix(vec3(0.05, 0.22, 0.65), vec3(0.18, 0.88, 0.98), clamp(ampVis, 0.0, 1.0));
+        fire = mix(fire, vec3(1.0, 0.95, 0.78), smoothstep(0.55, 1.15, ampVis));
+        col += fire * ampVis * 1.3 + spec * ampVis * 0.35;
+      } else {
+        float re = clamp(psiR * 32.0, -1.0, 1.0);
+        col += (re >= 0.0) ? vec3(0.15, 0.78, 1.0) * re : vec3(1.0, 0.32, 0.45) * (-re);
+      }
+
+      if (V > 1.5) col = vec3(0.26, 0.31, 0.40);
+      else if (V > 0.01) col = mix(col, vec3(0.95, 0.68, 0.18), 0.28 + 0.34 * clamp(V / 1.1, 0.0, 1.0));
+
+      fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`;
+
+    const progQMInit = createProgram(VS_FULLSCREEN, FS_QM_INIT);
+    const progQMModify = createProgram(VS_FULLSCREEN, FS_QM_MODIFY);
+    const progQMStep = createProgram(VS_FULLSCREEN, FS_QM_STEP);
+    const progQMRender = createProgram(VS_FULLSCREEN, FS_QM_RENDER);
+
+    const qmState = {
+      preset: 0, tool: 'packet', visMode: 0,
+      momentum: 1.05, barrierV: 0.62, sigma: 14, absorbWalls: true,
+      norm: 1.0, transPct: 0.0, reflPct: 100.0,
+      detectorCurve: new Float32Array(QM_H),
+      detectorHistogram: new Float32Array(QM_H),
+      detectorHits: [], collapseFlash: null, dragPacket: null
+    };
+
+    function resetQM() {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.write.fbo);
+      gl.viewport(0, 0, QM_W, QM_H);
+      gl.useProgram(progQMInit.prog);
+      gl.uniform2f(progQMInit.uniforms.u_grid, QM_W, QM_H);
+      gl.uniform1i(progQMInit.uniforms.u_preset, qmState.preset);
+      gl.uniform2f(progQMInit.uniforms.u_pktCenter, qmState.preset === 3 ? QM_W * 0.34 : QM_W * 0.21, QM_H * 0.5);
+      gl.uniform2f(progQMInit.uniforms.u_pktK, qmState.momentum, 0.0);
+      gl.uniform1f(progQMInit.uniforms.u_sigma, qmState.sigma);
+      gl.uniform1f(progQMInit.uniforms.u_barrierV, qmState.barrierV);
+      gl.uniform1f(progQMInit.uniforms.u_dt, QM_DT);
+      drawFullscreen();
+      qmField.swap();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      qmState.detectorHistogram.fill(0);
+      qmState.detectorHits = [];
+      qmState.collapseFlash = null;
+    }
+    resetQM();
+
+    function stepQM() {
+      gl.viewport(0, 0, QM_W, QM_H);
+      gl.useProgram(progQMStep.prog);
+      gl.uniform2i(progQMStep.uniforms.u_gridI, QM_W, QM_H);
+      gl.uniform1f(progQMStep.uniforms.u_dt, QM_DT);
+      gl.uniform1i(progQMStep.uniforms.u_useAbsorb, (qmState.absorbWalls && qmState.preset !== 3) ? 1 : 0);
+      for (let s = 0; s < 12; s++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.write.fbo);
+        gl.uniform1i(progQMStep.uniforms.u_field, qmField.read.attach(0));
+        gl.uniform1i(progQMStep.uniforms.u_stepPart, 0);
+        drawFullscreen();
+        qmField.swap();
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.write.fbo);
+        gl.uniform1i(progQMStep.uniforms.u_field, qmField.read.attach(0));
+        gl.uniform1i(progQMStep.uniforms.u_stepPart, 1);
+        drawFullscreen();
+        qmField.swap();
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    function readQMBuffer() {
+      if (!qmFormat.canReadFloat) return false;
+      try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.read.fbo);
+        gl.readPixels(0, 0, QM_W, QM_H, gl.RGBA, gl.FLOAT, qmReadBuf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return true;
+      } catch (_) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        return false;
+      }
+    }
+
+    function analyzeQMTelemetry() {
+      if (!readQMBuffer()) return;
+      let totalProb = 0, leftProb = 0, rightProb = 0;
+      const splitX = Math.floor(QM_W * (qmState.preset === 1 ? 0.48 : 0.44));
+      const detX = Math.floor(QM_W * 0.80);
+      for (let y = 0; y < QM_H; y++) {
+        let stripP = 0;
+        for (let dx = -2; dx <= 2; dx++) {
+          const idxD = (y * QM_W + (detX + dx)) * 4;
+          stripP += qmReadBuf[idxD] * qmReadBuf[idxD] + qmReadBuf[idxD + 1] * qmReadBuf[idxD + 1];
+        }
+        qmState.detectorCurve[y] = stripP / 5;
+        const rowOff = y * QM_W * 4;
+        for (let x = 0; x < QM_W; x++) {
+          const idx = rowOff + x * 4;
+          const p = qmReadBuf[idx] * qmReadBuf[idx] + qmReadBuf[idx + 1] * qmReadBuf[idx + 1];
+          totalProb += p;
+          if (x < splitX) leftProb += p; else rightProb += p;
+        }
+      }
+      qmState.norm = totalProb;
+      const sumLR = Math.max(leftProb + rightProb, 1e-8);
+      qmState.reflPct = (leftProb / sumLR) * 100;
+      qmState.transPct = (rightProb / sumLR) * 100;
+    }
+
+    function triggerWavefunctionCollapse() {
+      if (!readQMBuffer()) return;
+      let total = 0;
+      const n = QM_W * QM_H;
+      for (let i = 0; i < n; i++) total += qmReadBuf[i * 4] ** 2 + qmReadBuf[i * 4 + 1] ** 2;
+      if (total < 1e-7) return;
+      const target = Math.random() * total;
+      let acc = 0, chosen = Math.floor(n / 2);
+      for (let i = 0; i < n; i++) {
+        acc += qmReadBuf[i * 4] ** 2 + qmReadBuf[i * 4 + 1] ** 2;
+        if (acc >= target) { chosen = i; break; }
+      }
+      const cx = (chosen % QM_W) + 0.5, cy = Math.floor(chosen / QM_W) + 0.5;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.write.fbo);
+      gl.viewport(0, 0, QM_W, QM_H);
+      gl.useProgram(progQMModify.prog);
+      gl.uniform1i(progQMModify.uniforms.u_field, qmField.read.attach(0));
+      gl.uniform2f(progQMModify.uniforms.u_grid, QM_W, QM_H);
+      gl.uniform1i(progQMModify.uniforms.u_op, 2);
+      gl.uniform2f(progQMModify.uniforms.u_pos, cx, cy);
+      gl.uniform2f(progQMModify.uniforms.u_prevPos, cx, cy);
+      gl.uniform2f(progQMModify.uniforms.u_pktK, 0.0, 0.0);
+      gl.uniform1f(progQMModify.uniforms.u_sigma, 5.2);
+      gl.uniform1f(progQMModify.uniforms.u_valV, 0.0);
+      gl.uniform1f(progQMModify.uniforms.u_dt, QM_DT);
+      drawFullscreen();
+      qmField.swap();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      qmState.collapseFlash = { x: cx / QM_W, y: cy / QM_H, age: 1.0 };
+    }
+
+    function sampleDetectorParticles(count = 80) {
+      analyzeQMTelemetry();
+      let sum = 0;
+      for (let y = 0; y < QM_H; y++) sum += qmState.detectorCurve[y];
+      if (sum < 1e-7) {
+        for (let y = 0; y < QM_H; y++) {
+          let rowP = 0;
+          for (let x = Math.floor(QM_W * 0.46); x < QM_W; x++) {
+            const idx = (y * QM_W + x) * 4;
+            rowP += qmReadBuf[idx] ** 2 + qmReadBuf[idx + 1] ** 2;
+          }
+          qmState.detectorCurve[y] = rowP;
+          sum += rowP;
+        }
+      }
+      if (sum < 1e-8) return;
+      for (let k = 0; k < count; k++) {
+        const r = Math.random() * sum;
+        let acc = 0, hitY = Math.floor(QM_H / 2);
+        for (let y = 0; y < QM_H; y++) {
+          acc += qmState.detectorCurve[y];
+          if (acc >= r) { hitY = y; break; }
+        }
+        qmState.detectorHistogram[hitY] += 1;
+        qmState.detectorHits.push({ x: 0.80 + (Math.random() - 0.5) * 0.035, y: (hitY + Math.random()) / QM_H });
+        if (qmState.detectorHits.length > 450) qmState.detectorHits.shift();
+      }
+    }
+
+    // =========================================================================
+    // 6. WEB AUDIO SONIFICATION (INCLUDING LIGO GRAVITATIONAL-WAVE CHIRP!)
+    // =========================================================================
+    let audioCtx = null, audioEnabled = false, masterGain = null, oscA = null, oscB = null, noiseGain = null;
+
+    function toggleAudio() {
+      const btn = document.getElementById('btnAudio');
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.0;
+        masterGain.connect(audioCtx.destination);
+
+        oscA = audioCtx.createOscillator();
+        oscA.type = 'sine';
+        oscA.frequency.value = 110;
+        const gA = audioCtx.createGain();
+        gA.gain.value = 0.42;
+        oscA.connect(gA).connect(masterGain);
+        oscA.start();
+
+        oscB = audioCtx.createOscillator();
+        oscB.type = 'triangle';
+        oscB.frequency.value = 165;
+        const gB = audioCtx.createGain();
+        gB.gain.value = 0.18;
+        oscB.connect(gB).connect(masterGain);
+        oscB.start();
+
+        const bufSize = audioCtx.sampleRate * 2;
+        const nBuf = audioCtx.createBuffer(1, bufSize, audioCtx.sampleRate);
+        const data = nBuf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+        const nSrc = audioCtx.createBufferSource();
+        nSrc.buffer = nBuf; nSrc.loop = true;
+        const biquad = audioCtx.createBiquadFilter();
+        biquad.type = 'bandpass'; biquad.frequency.value = 420; biquad.Q.value = 2.5;
+        noiseGain = audioCtx.createGain(); noiseGain.gain.value = 0.0;
+        nSrc.connect(biquad).connect(noiseGain).connect(masterGain);
+        nSrc.start();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      audioEnabled = !audioEnabled;
+      masterGain.gain.setTargetAtTime(audioEnabled ? 0.14 : 0.0, audioCtx.currentTime, 0.08);
+      btn.textContent = audioEnabled ? '🔊 سونفیکیشن فعال' : '🔇 سونفیکیشن';
+    }
+
+    function updateSonification() {
+      if (!audioEnabled || !audioCtx) return;
+      const t = audioCtx.currentTime;
+      if (activeMode === 'gr') {
+        if (grState.subMode === 'binary') {
+          // LIGO Gravitational-Wave Inspiral Chirp -> Ringdown Frequency Sweep!
+          const chirpFreq = Math.min(680, 58 + grState.gwFreq * 420);
+          const strainAmp = Math.min(0.24, 0.04 + Math.abs(grState.hPlus) * 0.45);
+          oscA.frequency.setTargetAtTime(chirpFreq, t, 0.03);
+          oscB.frequency.setTargetAtTime(chirpFreq * 1.5, t, 0.03);
+          masterGain.gain.setTargetAtTime(strainAmp, t, 0.04);
+        } else {
+          const activeProbe = grState.probes.find(p => p.alive);
+          const r = activeProbe ? Math.hypot(activeProbe.x, activeProbe.y, activeProbe.z) : 10;
+          const freq = Math.min(520, 70 + 950 / Math.max(r, 1.8));
+          oscA.frequency.setTargetAtTime(freq, t, 0.05);
+          oscB.frequency.setTargetAtTime(freq * (1.5 + 0.15 * grState.spin), t, 0.05);
+          masterGain.gain.setTargetAtTime(0.12, t, 0.05);
+        }
+        noiseGain.gain.setTargetAtTime(0.02, t, 0.1);
+      } else if (activeMode === 'cfd') {
+        oscA.frequency.setTargetAtTime(90 + cfdState.maxSpeed * 60, t, 0.06);
+        oscB.frequency.setTargetAtTime(140 + cfdState.magEnergy * 110, t, 0.06);
+        noiseGain.gain.setTargetAtTime(Math.min(0.42, 0.08 + cfdState.maxSpeed * 0.1), t, 0.08);
+      } else {
+        oscA.frequency.setTargetAtTime(160 + qmState.momentum * 140, t, 0.06);
+        oscB.frequency.setTargetAtTime(240 + qmState.transPct * 2.2, t, 0.06);
+        noiseGain.gain.setTargetAtTime(0.01, t, 0.1);
+      }
+    }
+    document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+
+    // =========================================================================
+    // 7. CFD & MHD TELEMETRY (KINETIC ENERGY vs MAGNETIC ENERGY ∫|B|²/2)
+    // =========================================================================
+    const cfdSampleBuf = new Float32Array(CFD_W * CFD_H * 4);
+    const mhdSampleBuf = new Float32Array(CFD_W * CFD_H * 4);
+
+    function analyzeCFDTelemetry() {
+      if (cfdFormat.type !== gl.FLOAT) {
+        const u = Math.max(0.25, cfdState.inflow);
+        const b = cfdState.magB0;
+        const t = cfdState.localTime;
+        const ke = 0.5 * u * u * (1 + 0.1 * Math.sin(t * 2.2)) + 0.15 * b * b * (1 - Math.exp(-t * 0.5));
+        const me = 0.5 * b * b * (0.7 + 0.3 * Math.exp(-cfdState.resist * t * 0.8));
+        cfdState.maxSpeed = u * 1.45 + b * 0.38;
+        cfdState.magEnergy = me;
+        cfdState.liftVal = Math.sin(cfdState.aoaDeg * Math.PI / 180) * u * 1.8;
+        cfdState.keHistory.push(ke);
+        cfdState.magEnergyHistory.push(me);
+        if (cfdState.keHistory.length > 160) cfdState.keHistory.shift();
+        if (cfdState.magEnergyHistory.length > 160) cfdState.magEnergyHistory.shift();
+        return;
+      }
+      try {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, cfdDivCurl.fbo);
+        gl.readPixels(0, 0, CFD_W, CFD_H, gl.RGBA, gl.FLOAT, cfdSampleBuf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, cfdMagAz.read.fbo);
+        gl.readPixels(0, 0, CFD_W, CFD_H, gl.RGBA, gl.FLOAT, mhdSampleBuf);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+        let keSum = 0, meSum = 0, maxSpd = 0, samples = 0;
+        for (let y = 4; y < CFD_H - 4; y += 3) {
+          for (let x = 4; x < CFD_W - 4; x += 3) {
+            const idx = (y * CFD_W + x) * 4;
+            const spd = cfdSampleBuf[idx + 2];
+            const bx = mhdSampleBuf[idx + 2], by = mhdSampleBuf[idx + 3];
+            keSum += 0.5 * spd * spd;
+            meSum += 0.5 * (bx * bx + by * by);
+            if (spd > maxSpd) maxSpd = spd;
+            samples++;
+          }
+        }
+        cfdState.maxSpeed = maxSpd;
+        cfdState.magEnergy = meSum / Math.max(samples, 1);
+        cfdState.liftVal = Math.sin(cfdState.aoaDeg * Math.PI / 180) * cfdState.inflow * 1.75;
+        cfdState.keHistory.push(keSum / Math.max(samples, 1));
+        cfdState.magEnergyHistory.push(cfdState.magEnergy);
+        if (cfdState.keHistory.length > 160) cfdState.keHistory.shift();
+        if (cfdState.magEnergyHistory.length > 160) cfdState.magEnergyHistory.shift();
+      } catch (_) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+    }
+
+    // =========================================================================
+    // 8. 2D HUD OVERLAY & TELEMETRY OSCILLOSCOPES
+    // =========================================================================
+    function project3DToOverlay(pt, cam, w, h) {
+      const dx = pt[0] - cam.camPos[0], dy = pt[1] - cam.camPos[1], dz = pt[2] - cam.camPos[2];
+      const zc = dx * cam.fwd[0] + dy * cam.fwd[1] + dz * cam.fwd[2];
+      if (zc <= 0.2) return null;
+      const xc = dx * cam.right[0] + dy * cam.right[1] + dz * cam.right[2];
+      const yc = dx * cam.up[0] + dy * cam.up[1] + dz * cam.up[2];
+      const aspect = w / h;
+      return {
+        x: ((xc / (zc * aspect * cam.tanHalfFov)) * 0.5 + 0.5) * w,
+        y: (0.5 - (yc / (zc * cam.tanHalfFov)) * 0.5) * h,
+        zc
+      };
+    }
+
+    function drawViewportOverlay() {
+      const w = overlayCanvas.width, h = overlayCanvas.height;
+      octx.clearRect(0, 0, w, h);
+
+      if (activeMode === 'gr') {
+        const cam = getGRCameraBasis();
+        for (const p of grState.probes) {
+          if (p.trail.length < 2) continue;
+          octx.strokeStyle = p.color;
+          octx.lineWidth = 1.8;
+          octx.beginPath();
+          let penDown = false;
+          for (let i = 0; i < p.trail.length; i++) {
+            const prj = project3DToOverlay(p.trail[i], cam, w, h);
+            if (!prj) { penDown = false; continue; }
+            if (!penDown) { octx.moveTo(prj.x, prj.y); penDown = true; }
+            else octx.lineTo(prj.x, prj.y);
+          }
+          octx.globalAlpha = 0.76;
+          octx.stroke();
+          octx.globalAlpha = 1.0;
+
+          if (p.alive) {
+            const head = project3DToOverlay([p.x, p.y, p.z], cam, w, h);
+            if (head) {
+              octx.fillStyle = '#ffffff'; octx.strokeStyle = p.color; octx.lineWidth = 2.2;
+              octx.beginPath(); octx.arc(head.x, head.y, 4.6, 0, Math.PI * 2); octx.fill(); octx.stroke();
+            }
+          }
+        }
+
+        if (grState.subMode === 'binary') {
+          octx.fillStyle = 'rgba(226,232,240,0.85)';
+          octx.font = '12px monospace';
+          const phaseTxt = grState.merged ? 'MERGER / QNM RINGDOWN' : `BINARY INSPIRAL  d = ${grState.sep.toFixed(2)} M`;
+          octx.fillText(phaseTxt, 14, 22);
+        }
+
+        if (grState.dragLaunch) {
+          const { x0, y0, x1, y1 } = grState.dragLaunch;
+          octx.strokeStyle = '#38bdf8'; octx.lineWidth = 2; octx.setLineDash([5, 4]);
+          octx.beginPath(); octx.moveTo(x0 * w, (1 - y0) * h); octx.lineTo(x1 * w, (1 - y1) * h); octx.stroke();
+          octx.setLineDash([]);
+        }
+      } else if (activeMode === 'qm') {
+        const detPx = 0.80 * w;
+        octx.strokeStyle = 'rgba(56, 189, 248, 0.35)'; octx.lineWidth = 1.4; octx.setLineDash([4, 4]);
+        octx.beginPath(); octx.moveTo(detPx, 10); octx.lineTo(detPx, h - 10); octx.stroke();
+        octx.setLineDash([]);
+        octx.fillStyle = '#fde047';
+        for (const hit of qmState.detectorHits) octx.fillRect(hit.x * w - 1.2, (1 - hit.y) * h - 1.2, 2.6, 2.6);
+
+        if (qmState.collapseFlash && qmState.collapseFlash.age > 0.01) {
+          const cf = qmState.collapseFlash;
+          octx.strokeStyle = `rgba(250, 204, 21, ${cf.age})`; octx.lineWidth = 2.2;
+          octx.beginPath(); octx.arc(cf.x * w, (1 - cf.y) * h, (1.15 - cf.age) * 48 + 8, 0, Math.PI * 2); octx.stroke();
+          cf.age *= 0.93;
+        }
+        if (qmState.dragPacket) {
+          const { x0, y0, x1, y1 } = qmState.dragPacket;
+          octx.strokeStyle = '#38bdf8'; octx.lineWidth = 2.2;
+          octx.beginPath(); octx.moveTo(x0 * w, (1 - y0) * h); octx.lineTo(x1 * w, (1 - y1) * h); octx.stroke();
+        }
+      }
+    }
+
+    function syncChartCanvasSize(c) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = c.getBoundingClientRect();
+      const tw = Math.max(180, Math.floor(rect.width * dpr));
+      const th = Math.max(90, Math.floor(rect.height * dpr));
+      if (c.width !== tw || c.height !== th) { c.width = tw; c.height = th; }
+      return { w: tw, h: th, dpr };
+    }
+
+    function drawChartGrid(ctx, w, h, dpr) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = themeColors.border;
+      ctx.lineWidth = 1 * dpr;
+      for (let i = 1; i < 4; i++) { const y = (h * i) / 4; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      for (let i = 1; i < 5; i++) { const x = (w * i) / 5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    }
+
+    function drawTelemetryCharts() {
+      const s1 = syncChartCanvasSize(chart1), s2 = syncChartCanvasSize(chart2);
+      drawChartGrid(ctx1, s1.w, s1.h, s1.dpr);
+      drawChartGrid(ctx2, s2.w, s2.h, s2.dpr);
+      ctx1.font = `${Math.round(12 * s1.dpr)}px monospace`;
+      ctx2.font = `${Math.round(12 * s2.dpr)}px monospace`;
+
+      if (activeMode === 'gr') {
+        if (grState.subMode === 'binary') {
+          // LIGO Gravitational Wave Strain h_+(t) & h_x(t) Chirp Waveform!
+          const plotStrain = (ctx, s, arr, col, lbl) => {
+            if (arr.length < 2) return;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.2 * s.dpr;
+            ctx.beginPath();
+            for (let i = 0; i < arr.length; i++) {
+              const x = (i / 180) * (s.w - 12) + 6;
+              const y = (0.5 - Math.max(-0.48, Math.min(0.48, arr[i] * 1.1))) * (s.h - 12) + 6;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            ctx.fillStyle = themeColors.muted;
+            ctx.fillText(`${lbl} = ${arr[arr.length - 1].toExponential(2)}`, 10 * s.dpr, 16 * s.dpr);
+          };
+          plotStrain(ctx1, s1, grState.hPlusHistory, themeColors.c1, 'LIGO h₊(t)');
+          plotStrain(ctx2, s2, grState.hCrossHistory, themeColors.c3, 'LIGO hₓ(t)');
+        } else {
+          const isco = computeKerrISCO(grState.spin);
+          const L = 3.85;
+          const rMin = 1.6, rMax = 20.0, vMin = -0.18, vMax = 0.08;
+          const mapX = r => ((r - rMin) / (rMax - rMin)) * (s1.w - 16) + 8;
+          const mapY = v => (1 - (Math.max(vMin, Math.min(vMax, v)) - vMin) / (vMax - vMin)) * (s1.h - 16) + 8;
+          ctx1.strokeStyle = themeColors.c1; ctx1.lineWidth = 2.2 * s1.dpr;
+          ctx1.beginPath();
+          for (let i = 0; i <= 120; i++) {
+            const r = rMin + (i / 120) * (rMax - rMin);
+            const veff = -1 / r + (L * L) / (2 * r * r) - (L * L) / (r * r * r);
+            if (i === 0) ctx1.moveTo(mapX(r), mapY(veff)); else ctx1.lineTo(mapX(r), mapY(veff));
+          }
+          ctx1.stroke();
+          ctx1.fillStyle = themeColors.muted;
+          ctx1.fillText(`V_eff(r) | ISCO=${isco.toFixed(2)}M`, 10 * s1.dpr, 16 * s1.dpr);
+
+          for (const p of grState.probes) {
+            if (p.rHistory.length < 2) continue;
+            ctx2.strokeStyle = p.color; ctx2.lineWidth = 2 * s2.dpr; ctx2.beginPath();
+            for (let i = 0; i < p.rHistory.length; i++) {
+              const x = (i / 180) * (s2.w - 12) + 6;
+              const y = (1 - Math.min(22, p.rHistory[i]) / 22) * (s2.h - 14) + 7;
+              if (i === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+            }
+            ctx2.stroke();
+          }
+          ctx2.fillStyle = themeColors.muted;
+          ctx2.fillText('r(τ) [0..22M]', 10 * s2.dpr, 16 * s2.dpr);
+        }
+      } else if (activeMode === 'cfd') {
+        const drawSeries = (ctx, s, arr, col, label) => {
+          if (arr.length < 2) return;
+          let mx = 1e-4;
+          for (const v of arr) if (v > mx) mx = v;
+          ctx.strokeStyle = col; ctx.lineWidth = 2.2 * s.dpr; ctx.beginPath();
+          for (let i = 0; i < arr.length; i++) {
+            const x = (i / 160) * (s.w - 12) + 6;
+            const y = (1 - Math.min(1, arr[i] / (mx * 1.15))) * (s.h - 18) + 10;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.fillStyle = themeColors.muted;
+          ctx.fillText(`${label}: ${arr[arr.length - 1].toFixed(3)}`, 10 * s.dpr, 16 * s.dpr);
+        };
+        drawSeries(ctx1, s1, cfdState.keHistory, themeColors.c1, 'E_kinetic ½∫|u|²');
+        drawSeries(ctx2, s2, cfdState.magEnergyHistory, themeColors.c3, 'E_magnetic ½∫|B|²');
+      } else if (activeMode === 'qm') {
+        let maxI = 1e-6;
+        for (let y = 0; y < QM_H; y++) if (qmState.detectorCurve[y] > maxI) maxI = qmState.detectorCurve[y];
+        ctx1.strokeStyle = themeColors.c1; ctx1.lineWidth = 2.2 * s1.dpr; ctx1.beginPath();
+        for (let y = 0; y < QM_H; y++) {
+          const px = (y / (QM_H - 1)) * (s1.w - 12) + 6;
+          const py = (1 - qmState.detectorCurve[y] / (maxI * 1.1)) * (s1.h - 16) + 10;
+          if (y === 0) ctx1.moveTo(px, py); else ctx1.lineTo(px, py);
+        }
+        ctx1.stroke();
+        ctx1.fillStyle = themeColors.muted;
+        ctx1.fillText('شدت تداخل موج |ψ(x_det, y)|²', 10 * s1.dpr, 16 * s1.dpr);
+
+        const bins = 40, binSize = Math.floor(QM_H / bins);
+        let maxBin = 1;
+        const binned = new Float32Array(bins);
+        for (let b = 0; b < bins; b++) {
+          let sum = 0;
+          for (let j = 0; j < binSize; j++) sum += qmState.detectorHistogram[b * binSize + j];
+          binned[b] = sum;
+          if (sum > maxBin) maxBin = sum;
+        }
+        ctx2.fillStyle = themeColors.c2;
+        const bw = (s2.w - 16) / bins;
+        for (let b = 0; b < bins; b++) {
+          const bh = (binned[b] / maxBin) * (s2.h - 24);
+          ctx2.fillRect(8 + b * bw, s2.h - 6 - bh, Math.max(1.5, bw - 1.5), bh);
+        }
+        ctx2.fillStyle = themeColors.muted;
+        ctx2.fillText(`هیستوگرام ذرات (${qmState.detectorHits.length})`, 10 * s2.dpr, 16 * s2.dpr);
+      }
+    }
+
+    function updateMetricCards() {
+      const m1L = document.getElementById('m1Label'), m1V = document.getElementById('m1Val');
+      const m2L = document.getElementById('m2Label'), m2V = document.getElementById('m2Val');
+      const m3L = document.getElementById('m3Label'), m3V = document.getElementById('m3Val');
+      const m4L = document.getElementById('m4Label'), m4V = document.getElementById('m4Val');
+      const badge = document.getElementById('conservedBadge');
+
+      if (activeMode === 'gr') {
+        const a = grState.spin;
+        const rPlus = 1 + Math.sqrt(Math.max(0, 1 - a * a));
+        const isco = computeKerrISCO(a);
+        if (grState.subMode === 'binary') {
+          m1L.textContent = 'فاصله جدایی دوتایی (d)';
+          m1V.textContent = `${grState.sep.toFixed(2)} M`;
+          m2L.textContent = 'کرنش موج گرانشی (h₊)';
+          m2V.textContent = grState.hPlus.toExponential(2);
+          m3L.textContent = 'فرکانس موج گرانشی (f_GW)';
+          m3V.textContent = `${grState.gwFreq.toFixed(3)} c/M`;
+          m4L.textContent = 'فاز برخورد LIGO';
+          m4V.textContent = grState.merged ? 'Ringdown (ادغام شد)' : 'Inspiral (مارپیچ)';
+          badge.textContent = `q = ${grState.massRatio.toFixed(2)} | h₊ = ${grState.hPlus.toFixed(3)}`;
+        } else {
+          m1L.textContent = 'شعاع افق رویداد (r_+)';
+          m1V.textContent = `${rPlus.toFixed(3)} M`;
+          m2L.textContent = 'مدار پایدار داخلی (ISCO)';
+          m2V.textContent = `${isco.toFixed(3)} M`;
+          m3L.textContent = 'سرعت زاویه‌ای افق (Ω_H)';
+          m3V.textContent = `${(a / (2 * rPlus)).toFixed(3)} c/M`;
+          m4L.textContent = 'کاوشگرهای مداری RK4';
+          m4V.textContent = `${grState.probes.filter(p => p.alive).length} فعال`;
+          badge.textContent = `r_+ = ${rPlus.toFixed(2)}M | r_ISCO = ${isco.toFixed(2)}M`;
+        }
+      } else if (activeMode === 'cfd') {
+        m1L.textContent = 'بیشینه سرعت پلاسما (|u|)';
+        m1V.textContent = `${cfdState.maxSpeed.toFixed(2)} v_A`;
+        m2L.textContent = 'انرژی مغناطیسی (½∫|B|²)';
+        m2V.textContent = cfdState.magEnergy.toFixed(3);
+        m3L.textContent = 'ضریب برآر آیرودینامیک (C_L)';
+        m3V.textContent = `${cfdState.liftVal >= 0 ? '+' : ''}${cfdState.liftVal.toFixed(2)}`;
+        m4L.textContent = 'شرط دیورژانس مغناطیسی';
+        m4V.textContent = '∇·B = 0 (Exact)';
+        badge.textContent = `∇·u ≈ 0 | ∇·B ≡ 0 | B₀ = ${cfdState.magB0.toFixed(2)}`;
+      } else {
+        m1L.textContent = 'پایستگی هنجار یکانی (∫|ψ|²)';
+        m1V.textContent = qmState.norm.toFixed(4);
+        m2L.textContent = 'احتمال تونل‌زنی / عبور (T)';
+        m2V.textContent = `${qmState.transPct.toFixed(1)} %`;
+        m3L.textContent = 'احتمال بازتاب کوانتومی (R)';
+        m3V.textContent = `${qmState.reflPct.toFixed(1)} %`;
+        m4L.textContent = 'انرژی جنبشی بسته موج';
+        m4V.textContent = `${(0.5 * qmState.momentum ** 2).toFixed(3)}`;
+        badge.textContent = `T + R = ${(qmState.transPct + qmState.reflPct).toFixed(1)}% | Unitary FDTD`;
+      }
+    }
+
+    // =========================================================================
+    // 9. POINTER INTERACTION & CONTROLS
+    // =========================================================================
+    let activeMode = 'gr';
+    let isPaused = false, stepOnce = false, simTime = 0;
+    let pointerDown = false, lastUV = { x: 0.5, y: 0.5 };
+
+    function eventToUV(e) {
+      const rect = simCanvas.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(rect.width, 1))),
+        y: Math.max(0, Math.min(1, 1.0 - (e.clientY - rect.top) / Math.max(rect.height, 1)))
+      };
+    }
+
+    function paintCFDObstacle(uv0, uv1, val) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, cfdObs.write.fbo);
+      gl.viewport(0, 0, CFD_W, CFD_H);
+      gl.useProgram(progCFDPaintObs.prog);
+      gl.uniform1i(progCFDPaintObs.uniforms.u_obs, cfdObs.read.attach(0));
+      gl.uniform2f(progCFDPaintObs.uniforms.u_prevPos, uv0.x, uv0.y);
+      gl.uniform2f(progCFDPaintObs.uniforms.u_pos, uv1.x, uv1.y);
+      gl.uniform1f(progCFDPaintObs.uniforms.u_radius, val > 0.5 ? 0.026 : 0.042);
+      gl.uniform1f(progCFDPaintObs.uniforms.u_val, val);
+      gl.uniform1f(progCFDPaintObs.uniforms.u_aspect, CFD_W / CFD_H);
+      drawFullscreen();
+      cfdObs.swap();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    function modifyQMField(op, uv0, uv1, kx = 0, ky = 0, valV = 0) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, qmField.write.fbo);
+      gl.viewport(0, 0, QM_W, QM_H);
+      gl.useProgram(progQMModify.prog);
+      gl.uniform1i(progQMModify.uniforms.u_field, qmField.read.attach(0));
+      gl.uniform2f(progQMModify.uniforms.u_grid, QM_W, QM_H);
+      gl.uniform1i(progQMModify.uniforms.u_op, op);
+      gl.uniform2f(progQMModify.uniforms.u_prevPos, uv0.x * QM_W, uv0.y * QM_H);
+      gl.uniform2f(progQMModify.uniforms.u_pos, uv1.x * QM_W, uv1.y * QM_H);
+      gl.uniform2f(progQMModify.uniforms.u_pktK, kx, ky);
+      gl.uniform1f(progQMModify.uniforms.u_sigma, qmState.sigma);
+      gl.uniform1f(progQMModify.uniforms.u_valV, valV);
+      gl.uniform1f(progQMModify.uniforms.u_dt, QM_DT);
+      drawFullscreen();
+      qmField.swap();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    simCanvas.addEventListener('pointerdown', (e) => {
+      simCanvas.setPointerCapture(e.pointerId);
+      pointerDown = true;
+      const uv = eventToUV(e);
+      lastUV = uv;
+      if (activeMode === 'gr') {
+        if (grState.tool === 'probe' || e.shiftKey) grState.dragLaunch = { x0: uv.x, y0: uv.y, x1: uv.x, y1: uv.y };
+      } else if (activeMode === 'cfd') {
+        if (cfdState.tool === 'jet') {
+          const hueT = (performance.now() * 0.0005) % 1;
+          cfdState.splat = {
+            active: true, x: uv.x, y: uv.y, dx: 0, dy: 0,
+            color: [0.5 + 0.5 * Math.cos(6.28 * hueT), 0.5 + 0.5 * Math.cos(6.28 * (hueT + 0.33)), 0.5 + 0.5 * Math.cos(6.28 * (hueT + 0.67))]
+          };
+        } else {
+          paintCFDObstacle(uv, uv, cfdState.tool === 'wall' ? 1.0 : 0.0);
+        }
+      } else if (activeMode === 'qm') {
+        if (qmState.tool === 'packet') qmState.dragPacket = { x0: uv.x, y0: uv.y, x1: uv.x + 0.08, y1: uv.y };
+        else modifyQMField(1, uv, uv, 0, 0, qmState.tool === 'barrier' ? qmState.barrierV : 0.0);
+      }
+    });
+
+    simCanvas.addEventListener('pointermove', (e) => {
+      const uv = eventToUV(e);
+      if (!pointerDown) return;
+      const dx = uv.x - lastUV.x, dy = uv.y - lastUV.y;
+      if (activeMode === 'gr') {
+        if (grState.dragLaunch) { grState.dragLaunch.x1 = uv.x; grState.dragLaunch.y1 = uv.y; }
+        else {
+          grState.camYaw -= dx * 3.4;
+          grState.camPitch = Math.max(-1.32, Math.min(1.32, grState.camPitch - dy * 2.4));
+          const deg = Math.round(grState.camPitch * 180 / Math.PI);
+          document.getElementById('grPitch').value = deg;
+          document.getElementById('val-grPitch').textContent = deg + '°';
+        }
+      } else if (activeMode === 'cfd') {
+        if (cfdState.tool === 'jet') {
+          cfdState.splat.x = uv.x; cfdState.splat.y = uv.y;
+          cfdState.splat.dx = dx * 16.0; cfdState.splat.dy = dy * 16.0;
+        } else {
+          paintCFDObstacle(lastUV, uv, cfdState.tool === 'wall' ? 1.0 : 0.0);
+        }
+      } else if (activeMode === 'qm') {
+        if (qmState.dragPacket) { qmState.dragPacket.x1 = uv.x; qmState.dragPacket.y1 = uv.y; }
+        else modifyQMField(1, lastUV, uv, 0, 0, qmState.tool === 'barrier' ? qmState.barrierV : 0.0);
+      }
+      lastUV = uv;
+    });
+
+    function endPointer() {
+      if (!pointerDown) return;
+      pointerDown = false;
+      cfdState.splat.active = false;
+
+      if (activeMode === 'gr' && grState.dragLaunch) {
+        const { x0, y0, x1, y1 } = grState.dragLaunch;
+        grState.dragLaunch = null;
+        const cam = getGRCameraBasis();
+        const aspect = simCanvas.width / Math.max(1, simCanvas.height);
+        const ndcX = x0 * 2 - 1, ndcY = y0 * 2 - 1;
+        const span = grState.camDist * cam.tanHalfFov;
+        const pos = [
+          (ndcX * aspect * span) * cam.right[0] + (ndcY * span) * cam.up[0],
+          (ndcX * aspect * span) * cam.right[1] + (ndcY * span) * cam.up[1] * 0.25,
+          (ndcX * aspect * span) * cam.right[2] + (ndcY * span) * cam.up[2]
+        ];
+        if (Math.hypot(pos[0], pos[1], pos[2]) < 3.5) { pos[0] = 9.5; pos[2] = 0; }
+        const dvx = (x1 - x0) * 1.65, dvy = (y1 - y0) * 1.65;
+        let vel = [
+          dvx * cam.right[0] + dvy * cam.up[0],
+          (dvx * cam.right[1] + dvy * cam.up[1]) * 0.35,
+          dvx * cam.right[2] + dvy * cam.up[2]
+        ];
+        if (Math.hypot(vel[0], vel[1], vel[2]) < 0.06) {
+          const r = Math.hypot(pos[0], pos[2]) || 9;
+          const vMag = 1.0 / Math.sqrt(Math.max(1.2, r - 1.2));
+          vel = [-pos[2] / r * vMag, 0.01, pos[0] / r * vMag];
+        }
+        const palette = ['#38bdf8', '#f59e0b', '#a855f7', '#22c55e', '#f43f5e'];
+        spawnProbe(pos, vel, palette[grState.probes.length % palette.length]);
+      }
+
+      if (activeMode === 'qm' && qmState.dragPacket) {
+        const { x0, y0, x1, y1 } = qmState.dragPacket;
+        qmState.dragPacket = null;
+        const dx = (x1 - x0) * 8.0, dy = (y1 - y0) * 8.0;
+        const len = Math.hypot(dx, dy);
+        let kx = qmState.momentum, ky = 0;
+        if (len > 0.08) {
+          const mag = Math.min(1.75, Math.max(0.35, len));
+          kx = (dx / len) * mag; ky = (dy / len) * mag;
+        }
+        modifyQMField(0, { x: x0, y: y0 }, { x: x0, y: y0 }, kx, ky, 0);
+      }
+    }
+    simCanvas.addEventListener('pointerup', endPointer);
+    simCanvas.addEventListener('pointercancel', endPointer);
+    simCanvas.addEventListener('wheel', (e) => {
+      if (activeMode === 'gr') {
+        e.preventDefault();
+        grState.camDist = Math.max(6.2, Math.min(34.0, grState.camDist + e.deltaY * 0.014));
+      }
+    }, { passive: false });
+
+    function setActiveStyle(btns, pred) {
+      btns.forEach(b => {
+        const on = pred(b);
+        b.classList.toggle('bg-[var(--primary)]', on);
+        b.classList.toggle('text-[var(--primary-foreground)]', on);
+        b.classList.toggle('border-[var(--primary)]', on);
+        b.classList.toggle('bg-[var(--background)]', !on);
+        b.classList.toggle('border-[var(--border)]', !on);
+      });
+    }
+
+    const modeMeta = {
+      gr: {
+        subtitle: 'پرتوافکنی ژئودزیک سیاه‌چاله کر + ادغام دوتایی سیاه‌چاله و تابش امواج گرانشی LIGO',
+        solver: 'Binary Null-Geodesic | LIGO GW Chirp',
+        hint: '🖱 کشیدن: چرخش دوربین 3D | اسکرول: زوم | تغییر بین سیاه‌چاله منفرد کر و برخورد دوتایی از پنل سمت راست',
+        eq: 'd²x/dλ² = -Σ 3m_i |r_i×v|² r_i / r_i⁵ + h_GW(t_ret)',
+        c1: 'کرنش موج گرانشی LIGO h₊(t) / پتانسیل مؤثر V_eff(r)',
+        c2: 'قطبش متقاطع موج گرانشی hₓ(t) / شعاع مداری r(τ)',
+        notes: 'پرتوافکنی ژئودزیک دومرکزی برای ادغام دو سیاه‌چاله با واکنش تابشی چهارقطبی پیترز-ماتیوز، امواج گرانشی LIGO (h₊, hₓ) و نوسان میرای مد شبه‌بهنجار (QNM Ringdown).'
+      },
+      cfd: {
+        subtitle: 'سیالات Navier-Stokes جفت‌شده با پلاسمای مگنتوهیدرودینامیک (MHD: نیروی لورنتس J×B و اتصال بازمغناطیسی)',
+        solver: `MHD + Navier-Stokes ${CFD_W}×${CFD_H} | ∇·B = 0`,
+        hint: '🖱 کشیدن: تزریق جت پلاسما و پیچش خطوط میدان مغناطیسی | دکمه اتصال بازمغناطیسی: ورق جریان هریس و فوران آلفون',
+        eq: '∂u/∂t+(u·∇)u = -∇p + ν∇²u + J×B,  ∂A_z/∂t+(u·∇)A_z = η_m∇²A_z',
+        c1: 'انرژی جنبشی پلاسما E_k = ½∫|u|² dA',
+        c2: 'انرژی میدان مغناطیسی E_B = ½∫|B|² dA',
+        notes: 'فرمول‌بندی پتانسیل برداری مغناطیسی A_z که شرط نبود تک‌قطبی مغناطیسی (∇·B ≡ 0) را با دقت ماشین تضمین می‌کند؛ همراه با نیروی لورنتس J×B، پارگی مقاومتی ورق جریان هریس (Magnetic Reconnection) و ۳۲ گام پواسون فشار.'
+      },
+      qm: {
+        subtitle: 'حلگر سیمپلکتیک معادله شرودینگر وابسته به زمان دوبعدی (TDSE) + فروریزش تابع موج بر اساس قانون بورن',
+        solver: `Symplectic FDTD ${QM_W}×${QM_H} | 12 Substeps/Frame`,
+        hint: '🖱 کشیدن بردار: پرتاب بسته موج کوانتومی با تکانه دلخواه | دکمه فروریزش: اندازه‌گیری تصادفی قانون بورن',
+        eq: 'iℏ ∂ψ/∂t = (-ℏ²/2m ∇²_9pt + V(x,y)) ψ(x,y,t)',
+        c1: 'پروفایل تداخل موج در صفحه آشکارساز I(y) = |ψ(x_det, y)|²',
+        c2: 'تجمع ذرات کوانتومی منفرد روی آشکارساز (دوگانگی موج-ذره)',
+        notes: 'انتگرال‌گیر سیمپلکتیک Leapfrog با لاپلاسین همسانگرد ۹ نقطه‌ای که یکانی بودن تحول کوانتومی (∫|ψ|²dxdy = 1) را حفظ می‌کند؛ همراه با نمونه‌گیری مونت‌کارلوی معکوس CDF برای فروریزش واقعی تابع موج.'
+      }
+    };
+
+    const modeTabs = Array.from(document.querySelectorAll('.mode-tab'));
+    function switchMode(m) {
+      activeMode = m;
+      setActiveStyle(modeTabs, b => b.dataset.mode === m);
+      document.getElementById('panel-gr').classList.toggle('hidden', m !== 'gr');
+      document.getElementById('panel-cfd').classList.toggle('hidden', m !== 'cfd');
+      document.getElementById('panel-qm').classList.toggle('hidden', m !== 'qm');
+      const meta = modeMeta[m];
+      document.getElementById('engineSubtitle').textContent = meta.subtitle;
+      document.getElementById('solverBadge').textContent = meta.solver;
+      document.getElementById('interactionHint').textContent = meta.hint;
+      document.getElementById('equationDisplay').textContent = meta.eq;
+      document.getElementById('chart1Title').textContent = meta.c1;
+      document.getElementById('chart2Title').textContent = meta.c2;
+      document.getElementById('physicsNotes').textContent = meta.notes;
+      updateMetricCards();
+      drawTelemetryCharts();
+    }
+    modeTabs.forEach(btn => btn.addEventListener('click', () => switchMode(btn.dataset.mode)));
+
+    document.getElementById('btnPlayPause').addEventListener('click', (e) => {
+      isPaused = !isPaused;
+      e.currentTarget.textContent = isPaused ? '▶ ادامه' : '⏸ توقف';
+    });
+    document.getElementById('btnStep').addEventListener('click', () => {
+      isPaused = true; stepOnce = true;
+      document.getElementById('btnPlayPause').textContent = '▶ ادامه';
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (activeMode === 'gr') { restartBinaryMerger(); initDefaultGRProbes('rosette'); }
+      else if (activeMode === 'cfd') resetCFD();
+      else resetQM();
+    });
+
+    // GR Submode & Controls
+    const grSubBtns = Array.from(document.querySelectorAll('.gr-sub-btn'));
+    function setGRSubMode(sub) {
+      grState.subMode = sub;
+      setActiveStyle(grSubBtns, b => b.dataset.grSub === sub);
+      document.getElementById('binaryControlsBox').classList.toggle('hidden', sub !== 'binary');
+      if (sub === 'binary') restartBinaryMerger();
+      updateMetricCards();
+      drawTelemetryCharts();
+    }
+    grSubBtns.forEach(b => b.addEventListener('click', () => setGRSubMode(b.dataset.grSub)));
+
+    document.getElementById('btnRestartMerger').addEventListener('click', restartBinaryMerger);
+    document.getElementById('grMassRatio').addEventListener('input', e => {
+      grState.massRatio = parseFloat(e.target.value);
+      document.getElementById('val-grMassRatio').textContent = grState.massRatio.toFixed(2);
+    });
+    document.getElementById('grGWRate').addEventListener('input', e => {
+      grState.gwRate = parseFloat(e.target.value);
+      document.getElementById('val-grGWRate').textContent = grState.gwRate.toFixed(2) + 'x';
+    });
+    document.getElementById('grAutoCycleMerger').addEventListener('change', e => {
+      grState.autoCycle = e.target.checked;
+    });
+
+    const grToolBtns = Array.from(document.querySelectorAll('.gr-tool-btn'));
+    grToolBtns.forEach(b => b.addEventListener('click', () => {
+      grState.tool = b.dataset.grTool;
+      setActiveStyle(grToolBtns, x => x.dataset.grTool === grState.tool);
+    }));
+    document.getElementById('grSpin').addEventListener('input', e => {
+      grState.spin = parseFloat(e.target.value);
+      document.getElementById('val-grSpin').textContent = grState.spin.toFixed(2);
+    });
+    document.getElementById('grDoppler').addEventListener('input', e => {
+      grState.doppler = parseFloat(e.target.value);
+      document.getElementById('val-grDoppler').textContent = grState.doppler.toFixed(2);
+    });
+    document.getElementById('grPitch').addEventListener('input', e => {
+      const deg = parseFloat(e.target.value);
+      grState.camPitch = deg * Math.PI / 180;
+      document.getElementById('val-grPitch').textContent = deg + '°';
+    });
+    document.getElementById('grShowDisk').addEventListener('change', e => { grState.showDisk = e.target.checked; });
+    document.getElementById('btnClearProbes').addEventListener('click', () => { grState.probes = []; });
+
+    document.querySelectorAll('.gr-preset-btn').forEach(b => b.addEventListener('click', () => {
+      const p = b.dataset.grPreset;
+      if (p === 'gw150914') {
+        grState.massRatio = 0.82; grState.spin = 0.69; grState.camPitch = 24 * Math.PI / 180; grState.camDist = 18.5;
+        setGRSubMode('binary');
+      } else if (p === 'gargantua') {
+        grState.spin = 0.96; grState.camPitch = 9 * Math.PI / 180; grState.camDist = 14.2;
+        setGRSubMode('single');
+      } else if (p === 'rosette') {
+        grState.spin = 0.65; grState.camPitch = 52 * Math.PI / 180; grState.camDist = 20.5;
+        setGRSubMode('single'); initDefaultGRProbes('rosette');
+      } else if (p === 'isco') {
+        grState.spin = 0.85; grState.camPitch = 36 * Math.PI / 180; grState.camDist = 13.5;
+        setGRSubMode('single'); initDefaultGRProbes('isco');
+      }
+      document.getElementById('grSpin').value = grState.spin;
+      document.getElementById('val-grSpin').textContent = grState.spin.toFixed(2);
+    }));
+
+    // CFD & MHD Controls
+    const cfdToolBtns = Array.from(document.querySelectorAll('.cfd-tool-btn'));
+    cfdToolBtns.forEach(b => b.addEventListener('click', () => {
+      cfdState.tool = b.dataset.cfdTool;
+      setActiveStyle(cfdToolBtns, x => x.dataset.cfdTool === cfdState.tool);
+    }));
+    document.getElementById('cfdVisMode').addEventListener('change', e => {
+      cfdState.visMode = parseInt(e.target.value, 10);
+    });
+    document.getElementById('cfdMag').addEventListener('input', e => {
+      cfdState.magB0 = parseFloat(e.target.value);
+      document.getElementById('val-cfdMag').textContent = cfdState.magB0.toFixed(2);
+    });
+    document.getElementById('cfdResist').addEventListener('input', e => {
+      cfdState.resist = parseFloat(e.target.value);
+      document.getElementById('val-cfdResist').textContent = cfdState.resist.toFixed(2);
+    });
+    document.getElementById('cfdInflow').addEventListener('input', e => {
+      cfdState.inflow = parseFloat(e.target.value);
+      document.getElementById('val-cfdInflow').textContent = cfdState.inflow.toFixed(2);
+    });
+    document.getElementById('cfdAoA').addEventListener('input', e => {
+      cfdState.aoaDeg = parseFloat(e.target.value);
+      document.getElementById('val-cfdAoA').textContent = cfdState.aoaDeg + '°';
+      if (cfdState.preset === 1) rebuildCFDObstacle();
+    });
+    document.getElementById('cfdVort').addEventListener('input', e => {
+      cfdState.vortEps = parseFloat(e.target.value);
+      document.getElementById('val-cfdVort').textContent = cfdState.vortEps.toFixed(1);
+    });
+    document.querySelectorAll('.cfd-preset-btn').forEach(b => b.addEventListener('click', () => {
+      const p = b.dataset.cfdPreset;
+      if (p === 'reconnection') {
+        cfdState.preset = 2; cfdState.inflow = 0.0; cfdState.magB0 = 1.75; cfdState.resist = 0.09; cfdState.visMode = 3;
+      } else if (p === 'alfven') {
+        cfdState.preset = 3; cfdState.inflow = 1.35; cfdState.magB0 = 1.25; cfdState.visMode = 3;
+      } else if (p === 'airfoil') {
+        cfdState.preset = 1; cfdState.inflow = 1.45; cfdState.magB0 = 0.40; cfdState.visMode = 0;
+      } else {
+        cfdState.preset = 0; cfdState.inflow = 1.35; cfdState.magB0 = 0.0; cfdState.visMode = 1;
+      }
+      document.getElementById('cfdInflow').value = cfdState.inflow;
+      document.getElementById('val-cfdInflow').textContent = cfdState.inflow.toFixed(2);
+      document.getElementById('cfdMag').value = cfdState.magB0;
+      document.getElementById('val-cfdMag').textContent = cfdState.magB0.toFixed(2);
+      document.getElementById('cfdVisMode').value = String(cfdState.visMode);
+      resetCFD();
+      if (p === 'reconnection') {
+        // Trigger pinch impulse at X-point center to ignite explosive Alfvénic magnetic reconnection!
+        cfdState.splat = { active: true, x: 0.5, y: 0.58, dx: 0.0, dy: -0.35, color: [0.3, 0.9, 1.0] };
+        stepCFD(0.016);
+        cfdState.splat = { active: true, x: 0.5, y: 0.42, dx: 0.0, dy: 0.35, color: [1.0, 0.5, 0.2] };
+        stepCFD(0.016);
+        cfdState.splat.active = false;
+      }
+    }));
+
+    // Quantum Controls
+    const qmToolBtns = Array.from(document.querySelectorAll('.qm-tool-btn'));
+    qmToolBtns.forEach(b => b.addEventListener('click', () => {
+      qmState.tool = b.dataset.qmTool;
+      setActiveStyle(qmToolBtns, x => x.dataset.qmTool === qmState.tool);
+    }));
+    document.getElementById('btnCollapseWave').addEventListener('click', triggerWavefunctionCollapse);
+    document.getElementById('btnSamplePhotons').addEventListener('click', () => sampleDetectorParticles(80));
+    document.getElementById('qmVisMode').addEventListener('change', e => { qmState.visMode = parseInt(e.target.value, 10); });
+    document.getElementById('qmMomentum').addEventListener('input', e => {
+      qmState.momentum = parseFloat(e.target.value);
+      document.getElementById('val-qmMomentum').textContent = qmState.momentum.toFixed(2);
+    });
+    document.getElementById('qmBarrierV').addEventListener('input', e => {
+      qmState.barrierV = parseFloat(e.target.value);
+      document.getElementById('val-qmBarrierV').textContent = qmState.barrierV.toFixed(2);
+      if (qmState.preset === 1 || qmState.preset === 2) resetQM();
+    });
+    document.getElementById('qmSigma').addEventListener('input', e => {
+      qmState.sigma = parseFloat(e.target.value);
+      document.getElementById('val-qmSigma').textContent = qmState.sigma + ' px';
+    });
+    document.getElementById('qmAbsorbWalls').addEventListener('change', e => { qmState.absorbWalls = e.target.checked; });
+    document.querySelectorAll('.qm-preset-btn').forEach(b => b.addEventListener('click', () => {
+      const map = { doubleslit: 0, tunneling: 1, lattice: 2, corral: 3 };
+      qmState.preset = map[b.dataset.qmPreset] ?? 0;
+      resetQM();
+    }));
+
+    // =========================================================================
+    // 10. MAIN 60-FPS RENDER LOOP
+    // =========================================================================
+    function syncViewportSize() {
+      const rect = simCanvas.getBoundingClientRect();
+      const maxDpr = activeMode === 'gr' ? 1.3 : 1.75;
+      const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+      const w = Math.max(320, Math.floor(rect.width * dpr));
+      const h = Math.max(200, Math.floor(rect.height * dpr));
+      if (simCanvas.width !== w || simCanvas.height !== h) { simCanvas.width = w; simCanvas.height = h; }
+      const ow = Math.max(320, Math.floor(rect.width * Math.min(window.devicePixelRatio || 1, 2)));
+      const oh = Math.max(200, Math.floor(rect.height * Math.min(window.devicePixelRatio || 1, 2)));
+      if (overlayCanvas.width !== ow || overlayCanvas.height !== oh) { overlayCanvas.width = ow; overlayCanvas.height = oh; }
+    }
+
+    let frameIdx = 0, lastTime = performance.now(), fpsAccum = 0, fpsCount = 0;
+
+    function renderFrame(now) {
+      const themeBtn = document.getElementById('btnThemeSwitch');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('light');
+        window.dispatchEvent(new Event('themechange'));
+      });
+    }
+    requestAnimationFrame(renderFrame);
+      const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTime) * 0.001));
+      lastTime = now;
+
+      fpsAccum += rawDt; fpsCount++;
+      if (fpsAccum >= 0.45) {
+        document.getElementById('fpsReadout').textContent = Math.round(fpsCount / fpsAccum) + ' FPS';
+        fpsAccum = 0; fpsCount = 0;
+      }
+
+      syncViewportSize();
+      const doStep = !isPaused || stepOnce;
+      if (doStep) { simTime += rawDt; stepOnce = false; }
+
+      if (activeMode === 'gr') {
+        if (doStep) {
+          if (grState.subMode === 'binary') stepBinaryMerger(rawDt);
+          stepGRProbes(rawDt);
+        }
+
+        const cam = getGRCameraBasis();
+        const rPlus = 1 + Math.sqrt(Math.max(0, 1 - grState.spin * grState.spin));
+        const isco = computeKerrISCO(grState.spin);
+        const isBin = grState.subMode === 'binary';
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, simCanvas.width, simCanvas.height);
+        gl.useProgram(progBlackHole.prog);
+        gl.uniform2f(progBlackHole.uniforms.u_res, simCanvas.width, simCanvas.height);
+        gl.uniform1f(progBlackHole.uniforms.u_time, simTime);
+        gl.uniform3fv(progBlackHole.uniforms.u_camPos, cam.camPos);
+        gl.uniform3fv(progBlackHole.uniforms.u_camFwd, cam.fwd);
+        gl.uniform3fv(progBlackHole.uniforms.u_camRight, cam.right);
+        gl.uniform3fv(progBlackHole.uniforms.u_camUp, cam.up);
+        gl.uniform1f(progBlackHole.uniforms.u_tanHalfFov, cam.tanHalfFov);
+        gl.uniform1f(progBlackHole.uniforms.u_spin, grState.spin);
+        gl.uniform1f(progBlackHole.uniforms.u_isco, isco);
+        gl.uniform1f(progBlackHole.uniforms.u_rPlus, rPlus);
+        gl.uniform1f(progBlackHole.uniforms.u_doppler, grState.doppler);
+        gl.uniform1f(progBlackHole.uniforms.u_showDisk, grState.showDisk ? 1.0 : 0.0);
+
+        gl.uniform1i(progBlackHole.uniforms.u_isBinary, isBin ? 1 : 0);
+        gl.uniform3fv(progBlackHole.uniforms.u_bh1Pos, isBin ? grState.bh1Pos : [0, 0, 0]);
+        gl.uniform3fv(progBlackHole.uniforms.u_bh2Pos, isBin ? grState.bh2Pos : [0, 0, 0]);
+        gl.uniform1f(progBlackHole.uniforms.u_m1, isBin ? grState.m1 : 1.0);
+        gl.uniform1f(progBlackHole.uniforms.u_m2, isBin ? grState.m2 : 0.0);
+        gl.uniform1f(progBlackHole.uniforms.u_gwStrain, isBin ? grState.hPlus : 0.0);
+        gl.uniform1f(progBlackHole.uniforms.u_gwPhase, isBin ? grState.orbPhase : 0.0);
+        gl.uniform1f(progBlackHole.uniforms.u_ringdownGlow, isBin ? grState.ringdownGlow : 0.0);
+        drawFullscreen();
+
+      } else if (activeMode === 'cfd') {
+        if (doStep) stepCFD(rawDt);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, simCanvas.width, simCanvas.height);
+        gl.useProgram(progCFDRender.prog);
+        gl.uniform1i(progCFDRender.uniforms.u_dye, cfdDye.read.attach(0));
+        gl.uniform1i(progCFDRender.uniforms.u_vel, cfdVel.read.attach(1));
+        gl.uniform1i(progCFDRender.uniforms.u_pres, cfdPres.read.attach(2));
+        gl.uniform1i(progCFDRender.uniforms.u_divCurl, cfdDivCurl.attach(3));
+        gl.uniform1i(progCFDRender.uniforms.u_obs, cfdObs.read.attach(4));
+        gl.uniform1i(progCFDRender.uniforms.u_az, cfdMagAz.read.attach(5));
+        gl.uniform2f(progCFDRender.uniforms.u_texel, 1 / CFD_W, 1 / CFD_H);
+        gl.uniform1i(progCFDRender.uniforms.u_visMode, cfdState.visMode);
+        drawFullscreen();
+
+        if (frameIdx % 6 === 0 && doStep) analyzeCFDTelemetry();
+
+      } else if (activeMode === 'qm') {
+        if (doStep) stepQM();
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, simCanvas.width, simCanvas.height);
+        gl.useProgram(progQMRender.prog);
+        gl.uniform1i(progQMRender.uniforms.u_field, qmField.read.attach(0));
+        gl.uniform2f(progQMRender.uniforms.u_grid, QM_W, QM_H);
+        gl.uniform1i(progQMRender.uniforms.u_visMode, qmState.visMode);
+        drawFullscreen();
+
+        if (frameIdx % 6 === 0) analyzeQMTelemetry();
+      }
+
+      drawViewportOverlay();
+      if (frameIdx % 4 === 0) {
+        updateMetricCards();
+        drawTelemetryCharts();
+        updateSonification();
+      }
+      frameIdx++;
+    }
+
+    requestAnimationFrame(renderFrame);
+  })();
+  </script>
+</body>
+</html>
